@@ -10,6 +10,24 @@ Dua video animasi (9:16, 1080×1920) untuk iklan braces kedua-dua cawangan Izzna
 | V3 | **"Rawatan Akar"** — animasi keratan rentas gigi, disegerakkan dengan voiceover (BM), sari kata gaya TikTok | 58s | Voiceover + muzik + SFX | [`out/izznara-rawatan-akar-9x16.mp4`](out/izznara-rawatan-akar-9x16.mp4) |
 | V2 | **"Benang Emas"** — hitam premium, satu wayar braces emas mengalir sepanjang video, kamera satu-take, disegerakkan dengan beat | 47s | Muzik + SFX | [`out/izznara-braces-v2-9x16.mp4`](out/izznara-braces-v2-9x16.mp4) |
 
+## V4 — Komik "Dah berus, masih ada?" (TikTok / YouTube Shorts)
+
+Komik 4 halaman (scaling gigi) diubah jadi video 9:16, 42s: intro hook → 4 babak panel (tajuk babak, bar kemajuan 1/4–4/4, panel masuk satu-satu dengan zoom perlahan, pelekat nota) → CTA WhatsApp dua cawangan. Muzik + SFX disintesis sendiri, disegerakkan dengan setiap panel.
+
+| Fail | Keterangan |
+|---|---|
+| [`out/izznara-scaling-komik-9x16.mp4`](out/izznara-scaling-komik-9x16.mp4) | Video 1080×1920, 30fps |
+| [`out/thumbnails/izznara-scaling-thumbnail.png`](out/thumbnails/izznara-scaling-thumbnail.png) | Thumbnail / cover 1080×1920 |
+
+```bash
+python3 scripts/crop_scaling.py   # potong panel dari public/scaling/komik-asal.jpg
+npm run audio:v4                  # muzik + SFX -> public/audio/v4-music.wav
+npm run render:v4
+npm run thumb:v4
+```
+
+Tempoh setiap panel & teks pelekat: `src/v4/timeline.ts` (jalankan `audio:v4` semula selepas ubah tempoh). Babak: `src/v4/scenes.tsx`.
+
 ## V3 — "Rawatan Akar" (TikTok / Facebook Reels)
 
 Berdasarkan voiceover `public/audio/vo-akar.wav`: sakit & ngilu → jangkitan bakteria ke pulpa → "cabut?" → rawatan akar 3 langkah (buang saraf, basmi kuman, tutup & tampal) → sakit hilang → CTA WhatsApp. Sari kata perkataan-demi-perkataan dijana oleh `audio/align_v3.py` (masa dari Whisper), kandungan penting diletakkan dalam zon selamat UI TikTok/Reels. Tiada before/after atau testimoni; ada penafian di akhir.

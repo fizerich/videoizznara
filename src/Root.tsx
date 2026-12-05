@@ -6,6 +6,9 @@ import {TOTAL2} from './v2/kit';
 import {RootCanalAd} from './v3/RootCanalAd';
 import {TOTAL3} from './v3/timeline';
 import {ReviewsVideo, REVIEW_FRAMES} from './reviews/ReviewsVideo';
+import {ScalingKomik, ScalingThumb} from './v4/ScalingKomik';
+import {TOTAL4} from './v4/timeline';
+import {Still} from 'remotion';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -49,5 +52,14 @@ export const RemotionRoot: React.FC = () => (
       width={1080}
       height={1080}
     />
+    <Composition
+      id="ScalingKomik"
+      component={ScalingKomik}
+      durationInFrames={TOTAL4}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Still id="ScalingThumb" component={ScalingThumb} width={1080} height={1920} />
   </>
 );

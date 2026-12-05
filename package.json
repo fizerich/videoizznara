@@ -11,6 +11,9 @@
     "render:v3": "remotion render IzznaraRootCanal out/izznara-rawatan-akar-9x16.mp4",
     "render:story": "remotion render ReviewStory out/review-story-9x16.mp4",
     "render:square": "remotion render ReviewSquare out/review-square-1x1.mp4",
+    "render:v4": "remotion render ScalingKomik out/izznara-scaling-komik-9x16.mp4",
+    "thumb:v4": "remotion still ScalingThumb out/thumbnails/izznara-scaling-thumbnail.png",
+    "audio:v4": "python3 audio/generate_v4.py",
     "audio": "python3 audio/generate.py",
     "audio:reviews": "python3 audio/generate_reviews.py",
     "audio:v3": "python3 audio/generate_v3.py"
