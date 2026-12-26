@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lari Kampung</title>
+<meta name="claude:search" content="A 3D endless runner game set in a Malaysian village, rice paddies and a beach. The player changes lanes, jumps and ducks past buffalo, logs and laundry lines while collecting coins, with stages, rest breaks and a top-three podium. Bright low-poly look, text in Malay. Similar to Subway Surfers.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Permainan Lari Kampung"></canvas>
+<div id="hud" hidden>
+  <div id="lives" aria-label="Nyawa"></div>
+  <div id="mid"><b id="score">0</b><div id="ban"><strong></strong><span></span></div></div>
+  <div id="stats"><b id="coins">0</b><span id="metres">0 m</span><button id="bPause" aria-label="Jeda">Jeda</button></div>
+  <div id="bar"><i></i></div>
+  <div id="rest" hidden><i></i><span></span></div>
+  <div id="big"></div>
+</div>
+<div id="cam" hidden><canvas width="320" height="240"></canvas><b></b></div>
+<div id="flash"></div>
+
+<main id="menu" class="scr">
+  <h1>Lari<br>Kampung</h1>
+  <p id="lead">Lompat batang kelapa, tunduk bawah kain batik, elak kerbau.</p>
+  <div class="row"><label for="nama">Nama pemain<input id="nama" maxlength="12" autocomplete="off" placeholder="Adik"></label>
+  <fieldset><legend>Watak</legend><label><input type="radio" name="w" id="wA" value="awang" checked><span>Awang</span></label><label><input type="radio" name="w" id="wM" value="melur"><span>Melur</span></label></fieldset></div>
+  <div class="btns"><button id="bBody" class="go">Main guna badan</button><button id="bKeys">Main guna kekunci</button></div>
+  <p id="note"></p>
+</main>
+
+<section id="calib" class="scr" hidden>
+  <div class="card"><canvas width="640" height="480"></canvas><div id="calMsg" role="status">Menyediakan kamera…</div><div id="calBar"><i></i></div>
+  <ul><li><b>Langkah tepi</b> tukar lorong</li><li><b>Lompat</b> atas halangan</li><li><b>Tunduk</b> bawah kain</li><li><b>Lari setempat</b> untuk laju</li></ul>
+  <button id="bCancel">Batal</button></div>
+</section>
+
+<section id="over" class="scr" hidden>
+  <div class="card"><h2 id="oTitle"></h2><div id="oScore"></div><p id="oInfo"></p><div id="podium"></div>
+  <div class="btns"><button id="bAgain" class="go">Main lagi</button><button id="bMenu">Menu</button></div><p id="oHint"></p></div>
+</section>
+
+<section id="pause" class="scr" hidden><div class="card"><h2 id="pTitle">Jeda</h2><p id="pMsg"></p><div class="btns"><button id="bResume" class="go">Sambung</button><button id="bQuit">Menu</button></div></div></section>
+<video id="v" playsinline muted></video>
+<!--DATA-->
+<script type="module">/*JS*/</script>
+</body>
+</html>
