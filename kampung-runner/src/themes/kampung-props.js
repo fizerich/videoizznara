@@ -1,64 +1,4 @@
-// Semua model dibina daripada bentuk asas dan digabungkan menjadi satu geometri
-// berwarna setiap jenis, supaya ratusan pokok & rumah cuma beberapa "draw call".
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-
-let seed = 7;
-export const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-const R = (a, b) => a + rnd() * (b - a);
-
-// P(geometri, warna, posisi, putaran, skala, {top: warna atas})
-function P(g, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], o = {}) {
-  g = g.index ? g.toNonIndexed() : g.clone();
-  g.deleteAttribute('uv');
-  const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3);
-  g.computeBoundingBox();
-  const { min, max } = g.boundingBox, a = new THREE.Color(color), b = o.top ? new THREE.Color(o.top) : a, c = new THREE.Color();
-  const jit = o.jit ?? 0.07;
-  for (let i = 0; i < n; i += 3) {
-    const j = 1 + (rnd() - 0.5) * 2 * jit;
-    for (let k = i; k < i + 3; k++) {
-      c.lerpColors(a, b, (pos.getY(k) - min.y) / (max.y - min.y || 1)).multiplyScalar(j);
-      c.toArray(col, k * 3);
-    }
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new THREE.Vector3(...(typeof s === 'number' ? [s, s, s] : s))));
-  g.computeVertexNormals();
-  return g;
-}
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n);
-const cone = (r, h, n = 7) => new THREE.ConeGeometry(r, h, n);
-const ball = (r, d = 1) => new THREE.IcosahedronGeometry(r, d);
-const M = (parts) => mergeGeometries(parts.flat(9));
-const quad = (pts) => { // dua segi tiga setiap 4 titik
-  const g = new THREE.BufferGeometry(), v = [];
-  for (const [a, b, c, d] of pts) v.push(...a, ...b, ...c, ...a, ...c, ...d);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); return g;
-};
-// Bumbung: keratan segi tiga lebar w tinggi h, panjang d sepanjang z
-const roof = (w, h, d, inset = 0) => {
-  const x = w / 2, z = d / 2, t = z - inset;
-  return quad([[[-x, 0, z], [0, h, t], [0, h, -t], [-x, 0, -z]], [[x, 0, -z], [0, h, -t], [0, h, t], [x, 0, z]],
-    [[-x, 0, z], [x, 0, z], [0, h, t], [0, h, t]], [[x, 0, -z], [-x, 0, -z], [0, h, -t], [0, h, -t]]]);
-};
-// Pelepah melengkung bentuk V
-const frond = (len, w, droop, lift = 0.5) => {
-  const q = [], N = 6, at = (i) => { const u = i / N; return [u * len, lift * Math.sin(u * 2) - droop * u * u, w * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.7]; };
-  for (let i = 0; i < N; i++) {
-    const [x, y, a] = at(i), [X, Y, A] = at(i + 1);
-    for (const s of [1, -1]) q.push([[x, y, 0], [X, Y, 0], [X - 0.12, Y - A * 0.55, s * A], [x - 0.12, y - a * 0.55, s * a]]);
-  }
-  return quad(q);
-};
-// Jalur tanah dari x0 ke x1, dipecah kecil supaya boleh melengkung di ufuk
-const strip = (x0, x1, y0, y1, color, seg = 1, jit = 0.05, L = 20) => {
-  const g = new THREE.PlaneGeometry(1, L, seg, 10); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5; p.setXYZ(i, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, p.getZ(i)); }
-  return P(g, color, undefined, undefined, undefined, { jit });
-};
+import { rnd, R, P, M, box, cyl, cone, ball, quad, roof, frond, strip, THREE } from '../shapes.js';
 
 function palm() {
   const out = [], N = 7; let x = 0, y = 0;
@@ -216,9 +156,8 @@ export const makeProps = () => ({
   palm: [palm(), 90, 1], banana: [banana(), 50, 1], tree: [tree(), 50, 1], bushA: [bush('#ff4f9a'), 60, 1], bushB: [bush('#ffd23e'), 60, 1],
   houseA: [house('#2fa7a0', '#fff3d9', '#a4502e'), 12, 1], houseB: [house('#e9b44c', '#2b7a5b', '#7a4a35'), 12, 1], houseC: [house('#a8683c', '#d94f3d', '#5b4a44'), 12, 1],
   wakaf: [wakaf(), 16, 1], pole: [pole(), 20, 1], fence: [fence(), 90, 1], chicken: [chicken(), 30, 1],
-  padi: [padi(), 400, 0], scarecrow: [scarecrow(), 16, 1], egret: [egret(), 24, 1],
+  padi: [padi(), 400, 0, 'flat'], scarecrow: [scarecrow(), 16, 1], egret: [egret(), 24, 1],
   boatA: [boat('#e8433a', '#ffd23e'), 40, 1], boatB: [boat('#1c74c9', '#ffffff', '#fff3d9'), 16, 1], parasol: [parasol(), 20, 1], stall: [stall(), 16, 1], wau: [wau(), 12, 0],
   log: [log(), 40, 1], baskets: [baskets(), 40, 1], sandcastle: [sandcastle(), 40, 1], ampaian: [ampaian(), 40, 1], net: [net(), 40, 1], buffalo: [buffalo(), 30, 1], cart: [cart(), 30, 1], beachball: [beachball(), 30, 1],
   coin: [coin(), 200, 1], ketupat: [ketupat(), 6, 1], gate: [gate(), 4, 1], spark: [spark(), 160, 0], puff: [puff(), 60, 0],
 });
-export { ball, box, cyl, cone, P, M };

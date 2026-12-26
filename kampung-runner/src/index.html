@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <!--CSP-->
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lari Kampung</title>
-<meta name="claude:search" content="A 3D endless runner game set in a Malaysian village, rice paddies and a beach. The player changes lanes, jumps and ducks past buffalo, logs and laundry lines while collecting coins, with stages, rest breaks and a top-three podium. Bright low-poly look, text in Malay. Similar to Subway Surfers.">
+<title>{{title}}</title>
+<meta name="claude:search" content="{{search}}">
 <style>/*CSS*/</style>
 </head>
 <body>
-<canvas id="gl" aria-label="Permainan Lari Kampung"></canvas>
+<canvas id="gl" aria-label="Permainan {{title}}"></canvas>
 <div id="hud" hidden>
   <div id="lives" aria-label="Nyawa"></div>
   <div id="mid"><b id="score">0</b><div id="ban"><strong></strong><span></span></div></div>
@@ -22,23 +22,23 @@
 <div id="flash"></div>
 
 <main id="menu" class="scr">
-  <h1>Lari<br>Kampung</h1>
-  <p id="lead">Lompat batang kelapa, tunduk bawah kain batik, elak kerbau.</p>
+  {{logo}}<h1>{{h1}}</h1>
+  <p id="lead">{{lead}}</p>
   <div class="row"><label for="nama">Nama pemain<input id="nama" maxlength="12" autocomplete="off" placeholder="Adik"></label>
-  <fieldset><legend>Watak</legend><label><input type="radio" name="w" id="wA" value="awang" checked><span>Awang</span></label><label><input type="radio" name="w" id="wM" value="melur"><span>Melur</span></label></fieldset></div>
+  <fieldset><legend>Watak</legend>{{chars}}</fieldset></div>
   <div class="btns"><button id="bBody" class="go" disabled>Main guna badan</button><button id="bKeys" disabled>Main guna kekunci</button></div>
   <p id="note">Memuatkan permainan…</p>
 </main>
 
 <section id="calib" class="scr" hidden>
   <div class="card"><canvas width="640" height="480"></canvas><div id="calMsg" role="status">Menyediakan kamera…</div><div id="calBar"><i></i></div>
-  <ul><li><b>Langkah tepi</b> tukar lorong</li><li><b>Lompat</b> atas halangan</li><li><b>Tunduk</b> bawah kain</li><li><b>Lari setempat</b> untuk laju</li></ul>
+  <ul>{{moves}}</ul>
   <button id="bCancel">Batal</button></div>
 </section>
 
 <section id="over" class="scr" hidden>
   <div class="card"><h2 id="oTitle"></h2><div id="oScore"></div><p id="oInfo"></p><div id="podium"></div>
-  <div class="btns"><button id="bAgain" class="go">Main lagi</button><button id="bMenu">Menu</button></div><p id="oHint"></p></div>
+  <div class="btns"><button id="bAgain" class="go">Main lagi</button><button id="bMenu">Menu</button></div><p id="oHint"></p>{{end}}</div>
 </section>
 
 <section id="pause" class="scr" hidden><div class="card"><h2 id="pTitle">Jeda</h2><p id="pMsg"></p><div class="btns"><button id="bResume" class="go">Sambung</button><button id="bQuit">Menu</button></div></div></section>

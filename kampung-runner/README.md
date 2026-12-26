@@ -1,14 +1,17 @@
-# Lari Kampung
+# Lari Kampung & Lari Gigi
 
-Permainan lari 3D dalam pelayar, dikawal dengan badan melalui webcam. Tiga suasana: kampung, sawah padi, pantai.
+Dua permainan lari 3D dalam pelayar, dikawal dengan badan melalui webcam atau kamera telefon. Satu enjin, dua tema:
+
+- **Lari Kampung**: kampung, sawah padi, pantai
+- **Lari Gigi** (Izznara Dental Clinic): dalam mulut, dunia gula-gula, pekan senyum. Kutip berus gigi, epal = nyawa, ubat gigi = perisai 6 saat, tip penjagaan gigi semasa rehat
 
 ```bash
 npm install
-npm run build   # -> dist/lari-kampung.html (penuh) dan dist/lari-kampung-lite.html (kekunci/sentuh sahaja)
+npm run build   # -> dist/<permainan>.html (penuh), -lite.html (kekunci/sentuh sahaja) dan ../docs/
 npm test        # ujian pengesanan gerakan
 ```
 
-`dist/lari-kampung.html` ialah satu fail lengkap (~12 MB, tidak perlu internet). Klik dua kali untuk buka dalam Chrome atau Edge, atau muat naik ke mana-mana hos HTTPS.
+Setiap `dist/<permainan>.html` ialah satu fail lengkap (~12 MB, tidak perlu internet). Klik dua kali untuk buka dalam Chrome atau Edge, atau muat naik ke mana-mana hos HTTPS.
 
 | Gerakan | Kekunci | Kesan |
 |---|---|---|
@@ -22,14 +25,16 @@ P = jeda, M = senyap.
 
 ## Telefon (kamera selfie)
 
-Kamera hanya dibenarkan melalui HTTPS. `npm run build` turut menulis `../docs/lari-kampung/index.html` untuk GitHub Pages: Settings → Pages → Deploy from a branch → pilih branch, folder `/docs`.
+Kamera hanya dibenarkan melalui HTTPS. `npm run build` turut menulis `../docs/lari-kampung/` dan `../docs/lari-gigi/` untuk GitHub Pages: Settings → Pages → Deploy from a branch → pilih branch, folder `/docs`.
 Buka pautan dalam Safari (iOS 16.4+) atau Chrome, sandarkan telefon tegak setinggi pinggang, berdiri 2–3 m. Arahan disebut dengan suara jika telefon ada suara Melayu/Indonesia. Untuk skrin besar, cermin skrin telefon ke TV.
 
 ## Ubah suai
 
 - `src/gestures.js` → `TUNE`: kepekaan gerakan (`laneEnter`, `jump`, `squat`; lebih kecil = lebih peka)
-- `src/world.js` → `stage()`: laju, panjang tahap, rehat, jarak halangan; `OBST`: jenis halangan setiap suasana
-- `src/props.js`: semua model 3D (dibina dengan kod, tiada fail luar)
+- `src/world.js` → `stage()`: laju, panjang tahap, rehat, jarak halangan
+- `src/themes/gigi.js`: tip gigi (`tips`), halangan (`OBST`), warna suasana (`BIOMES`), hiasan
+- `src/themes/gigi.page.js`: tajuk, warna jenama, nombor WhatsApp, cawangan
+- `src/themes/*-props.js`: model 3D (dibina dengan kod). Tema baharu = salin tiga fail tema dan daftar dalam `build.mjs`
 
 ## Privasi
 

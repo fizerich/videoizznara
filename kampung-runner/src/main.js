@@ -1,20 +1,25 @@
-import { World, BIOMES, LANE } from './world.js';
+import * as THREE from 'three';
+import { theme } from 'theme';
+import { World, LANE } from './world.js';
 import { Player } from './player.js';
 import { Gestures } from './gestures.js';
 import { audio, say } from './audio.js';
 import * as pose from 'pose';
 
+const { BIOMES } = theme;
 const $ = (s) => document.querySelector(s), lite = __LITE__;
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lk-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lk-' + k, JSON.stringify(v)); } catch { /* mod peribadi */ } } };
-const world = new World($('#gl')), gest = new Gestures(), video = $('#v'), player = new Player(store.get('w', 'awang'));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(theme.key + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(theme.key + k, JSON.stringify(v)); } catch { /* mod peribadi */ } } };
+const world = new World($('#gl')), gest = new Gestures(), video = $('#v'), player = new Player(store.get('w', __CHAR__));
 world.scene.add(player.g);
+const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.35, 24, 16), new THREE.MeshLambertMaterial({ color: '#c9f4ff', emissive: '#3f8fa8', transparent: true, opacity: 0.36, depthWrite: false })); bubble.visible = false; world.scene.add(bubble);
+let tip = 0; const nextTip = () => theme.tips?.[tip++ % theme.tips.length];
 
 let state = 'menu', body = false, S, lm = null, G = null, token = 0;
-const fresh = () => ({ score: 0, coins: 0, lives: 3, inv: 0, speed: 8, slow: 0, stage: -1, count: 3, shake: 0, t: 0, run: 0, lost: 0 });
+const fresh = () => ({ score: 0, coins: 0, lives: 3, inv: 0, speed: 8, slow: 0, stage: -1, count: 3, shake: 0, t: 0, run: 0, lost: 0, shield: 0 });
 S = fresh();
 
 const show = (id) => { for (const s of ['menu', 'calib', 'over', 'pause']) $('#' + s).hidden = s !== id; };
-const HEART = '<svg viewBox="0 0 24 22"><path fill="#ff3b4e" stroke="#fff" stroke-width="1.6" d="M12 20.5C5 15.5 1.5 11.600 1.500 7.300 1.500 4 4 1.700 6.900 1.700c2.100 0 4 1.100 5.100 3 1.100-1.900 3-3 5.100-3 2.900 0 5.400 2.300 5.400 5.600 0 4.300-3.500 8.200-10.500 13.200z"/></svg>';
+const HEART = theme.life;
 const lives = () => { $('#lives').innerHTML = [0, 1, 2].map((i) => HEART.replace('<svg', `<svg class="${i < S.lives ? '' : 'x'}"`)).join(''); $('#lives').setAttribute('aria-label', `Nyawa: ${S.lives}`); };
 let banT; const banner = (a, b, ms = 2600) => { const e = $('#ban'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), ms); };
 const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
@@ -48,7 +53,7 @@ function gameOver() {
   state = 'over'; audio.music(false); audio.play('over'); $('#rest').hidden = true; if (body) setTimeout(() => state === 'over' && say(`Habis lari! ${Math.floor(S.score)} markah. Angkat dua tangan untuk main lagi.`, true), 1100);
   const me = { n: nama(), s: Math.floor(S.score) }, top = store.get('top', []); top.push(me); top.sort((a, b) => b.s - a.s); const rank = top.indexOf(me); store.set('top', top.slice(0, 10));
   $('#oTitle').textContent = `Habis lari, ${me.n}!`; $('#oScore').textContent = me.s;
-  $('#oInfo').textContent = `${Math.floor(world.dist)} m, ${S.coins} syiling, tahap ${S.stage + 1}` + (rank === 0 && me.s ? '. Rekod baharu!' : rank > 2 ? `. Tempat ke-${rank + 1}` : '');
+  $('#oInfo').textContent = `${Math.floor(world.dist)} m, ${S.coins} ${theme.unit}, tahap ${S.stage + 1}` + (rank === 0 && me.s ? '. Rekod baharu!' : rank > 2 ? `. Tempat ke-${rank + 1}` : '');
   $('#podium').replaceChildren(...[1, 0, 2].map((i) => { const d = document.createElement('div'), r = top[i]; d.className = `p${i + 1}${i === rank ? ' me' : ''}`; const a = document.createElement('b'), b = document.createElement('span'), c = document.createElement('i'); a.textContent = r ? r.n : 'Kosong'; b.textContent = r ? r.s : ''; c.textContent = i + 1; d.append(a, b, c); return d; }));
   $('#oHint').textContent = body ? 'Angkat dua tangan untuk main lagi' : 'Tekan Enter untuk main lagi';
   S.t = 0; setTimeout(() => { if (state === 'over') { show('over'); if (!body) $('#bAgain').focus({ preventScroll: true }); } }, 900);
@@ -84,7 +89,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 });
 $('#bBody').disabled = $('#bKeys').disabled = false; $('#bBody').onclick = startBody; $('#bKeys').onclick = () => { body = false; begin(); }; $('#bAgain').onclick = again; $('#bMenu').onclick = $('#bQuit').onclick = $('#bCancel').onclick = menu; $('#bPause').onclick = () => pause(); $('#bResume').onclick = resume;
 $('#nama').value = store.get('n', ''); $('#nama').oninput = () => store.set('n', $('#nama').value);
-for (const r of document.querySelectorAll('[name=w]')) { r.checked = r.value === store.get('w', 'awang'); r.onchange = () => { store.set('w', r.value); player.build(r.value); }; }
+for (const r of document.querySelectorAll('[name=w]')) { r.checked = r.value === store.get('w', __CHAR__); r.onchange = () => { store.set('w', r.value); player.build(r.value); }; }
 if (lite) { $('#bBody').remove(); $('#bKeys').className = 'go'; $('#bKeys').textContent = 'Mula lari'; }
 if (lite || matchMedia('(pointer:coarse)').matches) { if (!lite) $('#bKeys').textContent = 'Main guna sentuhan'; note(lite ? 'Leret kiri, kanan, atas dan bawah, atau guna kekunci anak panah. Kawalan badan ada dalam versi penuh.' : 'Guna badan: sandarkan telefon tegak setinggi pinggang, kemudian berdiri 2 hingga 3 meter di depannya. Video tidak keluar dari telefon ini.'); }
 else note('Jarak 2 hingga 3 meter dari kamera. Video tidak keluar dari komputer ini. Kekunci: anak panah, P jeda, M senyap.');
@@ -116,7 +121,7 @@ function readBody(now) {
 function hit(o) {
   o.dead = true; S.lives--; S.inv = 2.2; S.slow = 1; S.shake = 0.5; lives(); audio.play('hit'); world.burst('puff', player.x, 0.8, 14, 7);
   const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .5s'; f.style.opacity = 0; });
-  if (S.lives <= 0) gameOver(); else banner('Aduh!', S.lives === 1 ? 'Tinggal satu nyawa' : `Tinggal ${S.lives} nyawa`, 1300);
+  if (S.lives <= 0) gameOver(); else banner(theme.hit, S.lives === 1 ? 'Tinggal satu nyawa' : `Tinggal ${S.lives} nyawa`, 1300);
 }
 function step(dt) {
   S.t += dt; S.shake = Math.max(0, S.shake - dt); let speed = 0;
@@ -127,35 +132,39 @@ function step(dt) {
   if (state === 'run') {
     const st = world.stageAt(world.dist), into = world.dist - st.start, resting = st.rest && into < st.rest;
     if (st.n !== S.stage) { S.stage = st.n; banner(`Tahap ${st.n + 1}`, BIOMES[st.biome].name, 3200); if (st.n) audio.play('stage'); }
-    if (resting !== S.resting) { if (body && st.n) say(resting ? `Tahap ${st.n + 1}. Rehat kejap, tarik nafas.` : 'Sedia! Halangan di depan.', true); S.resting = resting; $('#rest').hidden = !resting; audio.soft(resting); S.rt = 0; if (!resting && st.n) banner('Sedia!', 'Halangan di depan', 1500); }
-    if (resting) { S.rt += dt; const c = (S.rt % 5) / 5, inn = c < 0.5; text('#rest span', inn ? 'Rehat kejap, tarik nafas' : 'Hembus perlahan'); $('#rest i').style.transform = `scale(${0.55 + 0.45 * Math.sin(c * Math.PI)})`; }
+    if (resting !== S.resting) { if (body && st.n) say(resting ? `Tahap ${st.n + 1}. Rehat kejap. ${theme.tips?.[tip % theme.tips.length] || 'Tarik nafas'}.` : 'Sedia! Halangan di depan.', true); S.resting = resting; if (resting) S.tip = nextTip(); $('#rest').hidden = !resting; audio.soft(resting); S.rt = 0; if (!resting && st.n) banner('Sedia!', 'Halangan di depan', 1500); }
+    if (resting) { S.rt += dt; const c = (S.rt % 5) / 5, inn = c < 0.5; text('#rest span', S.tip || (inn ? 'Rehat kejap, tarik nafas' : 'Hembus perlahan')); $('#rest i').style.transform = `scale(${0.55 + 0.45 * Math.sin(c * Math.PI)})`; }
     let target = resting ? 4.5 : st.speed * (body ? 0.85 : 1);
     if (body && !resting) target *= 0.6 + 0.45 * Math.min(1, (G?.cadence || 0) / 2.6); // lari setempat = laju
     if (S.slow > 0) { S.slow -= dt; target *= 0.45; }
     S.speed += (target - S.speed) * (1 - Math.exp(-dt * 3)); speed = S.speed;
-    world.dist += speed * dt; S.score += speed * dt; S.inv = Math.max(0, S.inv - dt);
+    world.dist += speed * dt; S.score += speed * dt; S.inv = Math.max(0, S.inv - dt); S.shield = Math.max(0, S.shield - dt);
     $('#bar i').style.width = (into / (st.end - st.start)) * 100 + '%';
     for (const o of world.obstacles) {
       if (o.done) continue; const dz = o.d - world.dist;
       if (dz < -o.half - 0.35) { o.done = true; continue; }
       if (dz > o.half + 0.35 || S.inv > 0 || Math.abs(player.x - o.x) > 1.25) continue;
       if ((o.kind === 'low' && player.y > 0.55) || (o.kind === 'high' && player.sl > 0.45)) continue;
+      if (S.shield > 0) { o.dead = true; S.score += 15; audio.play('smash'); world.burst('spark', o.x, 1, 18, 9); continue; }
       hit(o); break;
     }
     for (const c of world.pickups) if (Math.abs(c.d - world.dist) < 0.9 && Math.abs(c.x - player.x) < 1.2 && Math.abs(c.y - player.y - 0.9) < 1.25) {
-      c.dead = true; if (c.heart) { S.lives = Math.min(3, S.lives + 1); lives(); audio.play('heart'); banner('Ketupat!', 'Tambah satu nyawa', 1400); } else { S.coins++; S.score += 5; audio.play('coin'); } world.burst('spark', c.x, c.y, 7, 5);
+      c.dead = true; if (c.heart) { S.lives = Math.min(3, S.lives + 1); lives(); audio.play('heart'); banner(theme.heart.title, 'Tambah satu nyawa', 1400); } else if (c.power) { S.shield = theme.power.time; audio.play('heart'); banner(theme.power.title, theme.power.sub, 1600); } else { S.coins++; S.score += 5; audio.play('coin'); } world.burst('spark', c.x, c.y, 7, 5);
     }
-  } else if (state === 'menu') { speed = 5; world.dist += speed * dt; }
+  } else if (state === 'menu' && !theme.facing) { speed = 5; world.dist += speed * dt; }
   text('#score', Math.floor(S.score)); text('#coins', S.coins); text('#metres', Math.floor(world.dist) + ' m');
   if (player.update(dt, state === 'run' || state === 'menu' ? speed : 0, LANE)) world.burst('puff', player.x, 0.1, 6, 3);
   player.g.visible = !(S.inv > 0 && state === 'run' && Math.floor(S.inv * 12) % 2);
+  bubble.visible = S.shield > 0 && (S.shield > 1.5 || Math.floor(S.shield * 8) % 2 === 0); bubble.position.set(player.x, player.y + 1.15 - player.sl * 0.35, 0); bubble.scale.setScalar(1 + Math.sin(S.t * 6) * 0.03);
+  player.waving = theme.facing && state === 'menu'; const ry = player.waving ? Math.PI - 0.35 : 0; player.g.rotation.y += (ry - player.g.rotation.y) * (first ? 1 : 1 - Math.exp(-dt * 7)); first = false;
   world.update(dt, state !== 'menu', body);
   // kamera
   const c = world.camera, wide = c.aspect > 1.1, m = state === 'menu', k = S.t ? 1 - Math.exp(-dt * 5) : 1, sh = S.shake * 0.5;
   const tx = m && wide ? -2.6 : player.x * 0.62, ty = m ? 2.5 : 4.3, tz = m ? 5.4 : 6.8;
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.lx += ((m && wide ? -2.2 : player.x * 0.5) - cam.lx) * k; cam.ly += ((m ? (wide ? 1.7 : 0.4) : 1.35) - cam.ly) * k;
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.lx += ((m && wide ? -2.2 : m && theme.facing ? -1.1 : player.x * 0.5) - cam.lx) * k; cam.ly += ((m ? (wide ? 1.7 : theme.facing ? -1.7 : 0.4) : 1.35) - cam.ly) * k;
   c.position.set(cam.x + (Math.random() - 0.5) * sh, cam.y + (Math.random() - 0.5) * sh, cam.z); c.lookAt(cam.lx, cam.ly, -7);
 }
+let first = true;
 const cam = { x: -2.6, y: 2.5, z: 5.4, lx: -2.2, ly: 1.7 };
 
 const fit = () => world.resize(innerWidth, innerHeight); addEventListener('resize', fit); fit();

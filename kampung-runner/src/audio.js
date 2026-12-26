@@ -1,4 +1,5 @@
 // Semua bunyi disintesis: tiada fail audio, tiada isu hak cipta.
+import { theme } from 'theme';
 let ac, master, music, timer, step = 0, next = 0, muted = false;
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 function tone(f, t, d, { type = 'sine', v = 0.2, to, out = master } = {}) {
@@ -10,8 +11,8 @@ let nb; function noise(t, d, f, v, out = master) {
   const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; q.type = 'bandpass'; q.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(q).connect(g).connect(out); s.start(t, Math.random() * 0.5, d + 0.02);
 }
 // Lagu asal: pentatonik, kompang + gambang
-const TUNE = [72, 0, 74, 76, 0, 79, 76, 0, 74, 0, 72, 74, 0, 69, 0, 0, 72, 0, 74, 76, 0, 79, 81, 0, 79, 76, 74, 0, 72, 0, 0, 0, 81, 0, 79, 81, 0, 84, 81, 0, 79, 0, 76, 79, 0, 74, 0, 0, 76, 0, 74, 72, 0, 74, 76, 0, 74, 72, 69, 0, 72, 0, 0, 0];
-const BASS = [48, 53, 45, 55, 53, 48, 53, 55];
+const TUNE = theme.tune || [72, 0, 74, 76, 0, 79, 76, 0, 74, 0, 72, 74, 0, 69, 0, 0, 72, 0, 74, 76, 0, 79, 81, 0, 79, 76, 74, 0, 72, 0, 0, 0, 81, 0, 79, 81, 0, 84, 81, 0, 79, 0, 76, 79, 0, 74, 0, 0, 76, 0, 74, 72, 0, 74, 76, 0, 74, 72, 69, 0, 72, 0, 0, 0];
+const BASS = theme.bass || [48, 53, 45, 55, 53, 48, 53, 55];
 function tick() {
   while (next < ac.currentTime + 0.15) {
     const i = step % 64, b = i % 8, t = next, n = TUNE[i];
@@ -43,6 +44,7 @@ export const audio = {
     if (n === 'duck') noise(t, 0.25, 700, 0.35);
     if (n === 'lane') noise(t, 0.09, 1300, 0.18);
     if (n === 'hit') { tone(190, t, 0.35, { to: 55, type: 'sawtooth', v: 0.28 }); noise(t, 0.2, 400, 0.6); }
+    if (n === 'smash') { tone(500, t, 0.18, { to: 1400, type: 'triangle', v: 0.25 }); noise(t, 0.15, 2400, 0.4); }
     if (n === 'heart') [72, 76, 79, 84].forEach((k, i) => tone(hz(k), t + i * 0.07, 0.25, { type: 'triangle', v: 0.2 }));
     if (n === 'stage') [67, 72, 76, 79].forEach((k, i) => tone(hz(k), t + i * 0.11, 0.4, { type: 'triangle', v: 0.22 }));
     if (n === 'count') tone(660, t, 0.16, { type: 'triangle', v: 0.3 });

@@ -1,5 +1,5 @@
-// node build.mjs        -> dist/lari-kampung.html (penuh, dengan kamera) & dist/lari-kampung-lite.html
-// node build.mjs --test -> tambah dist/test.html dengan cangkuk ujian
+// node build.mjs        -> dist/<permainan>.html (penuh, dengan kamera), -lite.html dan ../docs/<permainan>/
+// node build.mjs --test -> dist/test-<tema>.html dengan cangkuk ujian
 import { build } from 'esbuild';
 import { readFileSync as rd, writeFileSync as wr, mkdirSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -14,13 +14,26 @@ const font = (w) => `@font-face{font-family:'Baloo 2';font-weight:${w};src:url(d
 // Tiada hos luar dibenarkan langsung: video kamera tidak boleh dihantar ke mana-mana.
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob: mediastream:; connect-src blob: data:; form-action 'none'; base-uri 'none'">`;
 
-async function make(out, { lite = false, test = false } = {}) {
-  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', define: { __LITE__: String(lite), __TEST__: String(test) }, alias: { pose: lite ? './src/pose-lite.js' : './src/pose.js' } });
+const PAGES = {};
+for (const id of ['kampung', 'gigi']) PAGES[id] = (await import(`./src/themes/${id}.page.js`)).default;
+
+async function make(id, out, { lite = false, test = false } = {}) {
+  const pg = PAGES[id];
+  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', loader: { '.png': 'dataurl' },
+    define: { __LITE__: String(lite), __TEST__: String(test), __CHAR__: JSON.stringify(pg.chars[0][0]) }, alias: { pose: lite ? './src/pose-lite.js' : './src/pose.js', theme: `./src/themes/${id}.js` } });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const data = lite ? '' : pack('mp-js', W + '.js') + pack('mp-wasm', W + '.wasm') + pack('mp-model', MODEL);
-  const html = rd('src/index.html', 'utf8').replace('<!--CSP-->', () => (lite ? '' : CSP)).replace('/*CSS*/', () => font(600) + font(800) + rd('src/style.css', 'utf8')).replace('<!--DATA-->', () => data).replace('/*JS*/', () => js);
+  const chars = pg.chars.map(([v, n], i) => `<label><input type="radio" name="w" id="w-${v}" value="${v}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('');
+  const moves = pg.moves.map(([a, b]) => `<li><b>${a}</b> ${b}</li>`).join('');
+  let html = rd('src/index.html', 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => ({ ...pg, chars, moves })[k]);
+  html = html.replace('<!--CSP-->', () => (lite ? '' : CSP)).replace('/*CSS*/', () => font(600) + font(800) + rd('src/style.css', 'utf8') + pg.css).replace('<!--DATA-->', () => data).replace('/*JS*/', () => js);
   wr(out, html); console.log(out, (html.length / 1048576).toFixed(1) + ' MB');
 }
-if (process.argv.includes('--test')) await make('dist/test.html', { test: true });
-else { await make('dist/lari-kampung.html'); mkdirSync('../docs/lari-kampung', { recursive: true }); wr('../docs/lari-kampung/index.html', rd('dist/lari-kampung.html')); wr('../docs/.nojekyll', ''); // GitHub Pages
-  await make('dist/lari-kampung-lite.html', { lite: true }); }
+const test = process.argv.includes('--test');
+await Promise.all(Object.keys(PAGES).map(async (id) => {
+  const n = PAGES[id].id;
+  if (test) return make(id, `dist/test-${id}.html`, { test: true });
+  await make(id, `dist/${n}.html`); await make(id, `dist/${n}-lite.html`, { lite: true });
+  mkdirSync(`../docs/${n}`, { recursive: true }); wr(`../docs/${n}/index.html`, rd(`dist/${n}.html`)); // GitHub Pages
+}));
+if (!test) wr('../docs/.nojekyll', '');
