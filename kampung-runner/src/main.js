@@ -1,7 +1,7 @@
 import { World, BIOMES, LANE } from './world.js';
 import { Player } from './player.js';
 import { Gestures } from './gestures.js';
-import { audio } from './audio.js';
+import { audio, say } from './audio.js';
 import * as pose from 'pose';
 
 const $ = (s) => document.querySelector(s), lite = __LITE__;
@@ -18,11 +18,13 @@ const HEART = '<svg viewBox="0 0 24 22"><path fill="#ff3b4e" stroke="#fff" strok
 const lives = () => { $('#lives').innerHTML = [0, 1, 2].map((i) => HEART.replace('<svg', `<svg class="${i < S.lives ? '' : 'x'}"`)).join(''); $('#lives').setAttribute('aria-label', `Nyawa: ${S.lives}`); };
 let banT; const banner = (a, b, ms = 2600) => { const e = $('#ban'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); clearTimeout(banT); banT = setTimeout(() => e.classList.remove('on'), ms); };
 const text = (id, v) => { const e = $(id); if (e.textContent !== String(v)) e.textContent = v; };
+// Skrin mesti kekal hidup: tiada siapa menyentuh telefon semasa main guna badan
+let lock; const awake = async (on) => { try { if (on) { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } else { await lock?.release(); lock = null; } } catch { /* tidak disokong */ } };
 const nama = () => $('#nama').value.trim() || 'Adik';
 
 // ---------- Aliran ----------
 function menu() {
-  token++; state = 'menu'; body = false; audio.music(false); pose.closeCamera(video); world.reset(); player.reset(); S = fresh(); lm = G = null;
+  token++; state = 'menu'; body = false; audio.music(false); pose.closeCamera(video); awake(false); world.reset(); player.reset(); S = fresh(); lm = G = null;
   $('#hud').hidden = $('#cam').hidden = true; show('menu');
 }
 function begin() { // 3-2-1
@@ -30,20 +32,20 @@ function begin() { // 3-2-1
   lives(); audio.init(); audio.soft(false); audio.play('count'); $('#big').textContent = 3;
 }
 async function startBody() {
-  audio.init(); body = true; state = 'calib'; show('calib'); $('#hud').hidden = $('#cam').hidden = true; gest.reset(); G = null; lm = null;
+  audio.init(); awake(true); body = true; aspect = 0; state = 'calib'; show('calib'); $('#hud').hidden = $('#cam').hidden = true; gest.reset(); G = null; lm = null;
   const my = ++token, msg = $('#calMsg'); $('#calBar i').style.width = 0;
   try {
-    msg.textContent = 'Benarkan kamera'; await pose.openCamera(video);
+    msg.textContent = 'Benarkan kamera'; say('Sedia', true); await pose.openCamera(video);
     if (my !== token) { if (state === 'menu') pose.closeCamera(video); return; }
     msg.textContent = 'Memuatkan pengesan badan…'; await new Promise((r) => setTimeout(r, 60)); await pose.loadModel();
   } catch (e) {
     console.error(e); if (my !== token) return; menu();
-    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka fail dengan Chrome atau Edge di komputer.' }[e.name] || 'Pengesan badan gagal dimuatkan. Cuba Chrome atau Edge yang terkini.');
+    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka pautan ini dalam Safari atau Chrome, bukan dalam aplikasi seperti Threads, WhatsApp atau Facebook.' }[e.name] || 'Pengesan badan gagal dimuatkan. Kemas kini pelayar atau telefon, kemudian cuba lagi.');
   }
 }
 const note = (t) => { $('#note').textContent = t; };
 function gameOver() {
-  state = 'over'; audio.music(false); audio.play('over'); $('#rest').hidden = true;
+  state = 'over'; audio.music(false); audio.play('over'); $('#rest').hidden = true; if (body) setTimeout(() => state === 'over' && say(`Habis lari! ${Math.floor(S.score)} markah. Angkat dua tangan untuk main lagi.`, true), 1100);
   const me = { n: nama(), s: Math.floor(S.score) }, top = store.get('top', []); top.push(me); top.sort((a, b) => b.s - a.s); const rank = top.indexOf(me); store.set('top', top.slice(0, 10));
   $('#oTitle').textContent = `Habis lari, ${me.n}!`; $('#oScore').textContent = me.s;
   $('#oInfo').textContent = `${Math.floor(world.dist)} m, ${S.coins} syiling, tahap ${S.stage + 1}` + (rank === 0 && me.s ? '. Rekod baharu!' : rank > 2 ? `. Tempat ke-${rank + 1}` : '');
@@ -54,9 +56,9 @@ function gameOver() {
 function again() { if (body) startBody(); else begin(); }
 function pause(why) {
   if (state !== 'run') return; state = 'pause'; audio.music(false); $('#pTitle').textContent = why ? 'Mana pemain?' : 'Jeda';
-  S.auto = !!why; $('#pMsg').textContent = why || ''; show('pause');
+  S.auto = !!why; $('#pMsg').textContent = why || ''; show('pause'); if (why) say(why, true);
 }
-function resume() { if (state !== 'pause') return; show(null); state = 'run'; S.inv = Math.max(S.inv, 1.5); S.lost = 0; audio.init(); audio.music(true); }
+function resume() { if (state !== 'pause') return; show(null); state = 'run'; S.inv = Math.max(S.inv, 1.5); S.lost = 0; S.back = 0; audio.init(); audio.music(true); }
 
 // ---------- Kawalan ----------
 const playing = () => state === 'run';
@@ -77,31 +79,36 @@ let tp = null; const gl = $('#gl');
 gl.addEventListener('pointerdown', (e) => { tp = { x: e.clientX, y: e.clientY }; });
 addEventListener('pointermove', (e) => { if (!tp) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y; if (Math.hypot(dx, dy) < 28) return; tp = null; if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx)); else if (dy < 0) jump(); else duck(); });
 addEventListener('pointerup', () => { tp = null; }); addEventListener('pointercancel', () => { tp = null; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-$('#bBody').onclick = startBody; $('#bKeys').onclick = () => { body = false; begin(); }; $('#bAgain').onclick = again; $('#bMenu').onclick = $('#bQuit').onclick = $('#bCancel').onclick = menu; $('#bPause').onclick = () => pause(); $('#bResume').onclick = resume;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); return; }
+  if (body) { awake(true); pose.openCamera(video).catch((e) => console.warn(e)); } // iOS mematikan kamera di latar belakang
+});
+$('#bBody').disabled = $('#bKeys').disabled = false; $('#bBody').onclick = startBody; $('#bKeys').onclick = () => { body = false; begin(); }; $('#bAgain').onclick = again; $('#bMenu').onclick = $('#bQuit').onclick = $('#bCancel').onclick = menu; $('#bPause').onclick = () => pause(); $('#bResume').onclick = resume;
 $('#nama').value = store.get('n', ''); $('#nama').oninput = () => store.set('n', $('#nama').value);
 for (const r of document.querySelectorAll('[name=w]')) { r.checked = r.value === store.get('w', 'awang'); r.onchange = () => { store.set('w', r.value); player.build(r.value); }; }
 if (lite) { $('#bBody').remove(); $('#bKeys').className = 'go'; $('#bKeys').textContent = 'Mula lari'; }
-if (lite || matchMedia('(pointer:coarse)').matches) { if (!lite) $('#bKeys').textContent = 'Main guna sentuhan'; note('Leret kiri, kanan, atas dan bawah, atau guna kekunci anak panah.' + (lite ? ' Kawalan badan ada dalam fail komputer.' : '')); }
+if (lite || matchMedia('(pointer:coarse)').matches) { if (!lite) $('#bKeys').textContent = 'Main guna sentuhan'; note(lite ? 'Leret kiri, kanan, atas dan bawah, atau guna kekunci anak panah. Kawalan badan ada dalam versi penuh.' : 'Guna badan: sandarkan telefon tegak setinggi pinggang, kemudian berdiri 2 hingga 3 meter di depannya. Video tidak keluar dari telefon ini.'); }
 else note('Jarak 2 hingga 3 meter dari kamera. Video tidak keluar dari komputer ini. Kekunci: anak panah, P jeda, M senyap.');
 
 // ---------- Badan ----------
+let aspect = 0;
 function readBody(now) {
   if (!body || !video.srcObject) return;
   const r = pose.detect(video, now); if (r === undefined) return; lm = r;
-  G = gest.feed(lm, now / 1000, video.videoWidth / video.videoHeight);
+  const as = video.videoWidth / video.videoHeight;
+  if (aspect && Math.abs(as - aspect) > 0.05) { gest.reset(); pause('Skrin berpusing. Berdiri diam sekejap.'); } // ukur semula
+  aspect = as; G = gest.feed(lm, now / 1000, as);
   if (state === 'calib') {
     pose.drawPreview($('#calib canvas'), video, lm); $('#calMsg').textContent = G.hint || 'Sedia!'; $('#calBar i').style.width = G.progress * 100 + '%';
-    if (G.calibrated) begin(); return;
+    if (G.calibrated) begin(); else if (G.hint) say(G.hint); return;
   }
-  pose.drawPreview($('#cam canvas'), video, lm); text('#cam b', G.visible ? G.label || '…' : 'Tak nampak');
+  pose.drawPreview($('#cam canvas'), video, lm); if (state === 'pause' && S.auto) text('#pMsg', G.hint || 'Sedia!'); text('#cam b', G.visible ? G.label || '…' : 'Tak nampak');
   if (state === 'run') {
     S.lost = G.visible ? 0 : S.lost + 1;
     if (S.lost > 15) { pause('Masuk balik ke depan kamera untuk sambung.'); return; }
     if (G.lane !== player.lane) { player.lane = G.lane; audio.play('lane'); }
     if (G.jump) jump(); else if (G.slide && !player.held) audio.play('duck');
     player.held = G.slide; if (G.slide && player.y > 0) player.duck();
-  } else if (state === 'pause' && S.auto && G.visible && lm) { if ((S.back = (S.back || 0) + 1) > 20) { S.back = 0; resume(); } }
+  } else if (state === 'pause' && S.auto && G.visible && G.calibrated && lm) { if ((S.back = (S.back || 0) + 1) > 20) { S.back = 0; resume(); } }
   else if (state === 'over' && !$('#over').hidden && S.t > 2 && G.hands >= 1) again();
 }
 
@@ -115,12 +122,12 @@ function step(dt) {
   S.t += dt; S.shake = Math.max(0, S.shake - dt); let speed = 0;
   if (state === 'count') {
     const b = Math.ceil(S.count); S.count -= dt; const a = Math.ceil(S.count);
-    if (a < b) { if (a > 0) { $('#big').textContent = a; audio.play('count'); } else { $('#big').textContent = 'Lari!'; audio.play('go'); setTimeout(() => { $('#big').textContent = ''; }, 700); state = 'run'; audio.music(true); } }
+    if (a < b) { if (a > 0) { $('#big').textContent = a; audio.play('count'); } else { $('#big').textContent = 'Lari!'; audio.play('go'); if (body) say('Lari!', true); setTimeout(() => { $('#big').textContent = ''; }, 700); state = 'run'; audio.music(true); } }
   }
   if (state === 'run') {
     const st = world.stageAt(world.dist), into = world.dist - st.start, resting = st.rest && into < st.rest;
     if (st.n !== S.stage) { S.stage = st.n; banner(`Tahap ${st.n + 1}`, BIOMES[st.biome].name, 3200); if (st.n) audio.play('stage'); }
-    if (resting !== S.resting) { S.resting = resting; $('#rest').hidden = !resting; audio.soft(resting); S.rt = 0; if (!resting && st.n) banner('Sedia!', 'Halangan di depan', 1500); }
+    if (resting !== S.resting) { if (body && st.n) say(resting ? `Tahap ${st.n + 1}. Rehat kejap, tarik nafas.` : 'Sedia! Halangan di depan.', true); S.resting = resting; $('#rest').hidden = !resting; audio.soft(resting); S.rt = 0; if (!resting && st.n) banner('Sedia!', 'Halangan di depan', 1500); }
     if (resting) { S.rt += dt; const c = (S.rt % 5) / 5, inn = c < 0.5; text('#rest span', inn ? 'Rehat kejap, tarik nafas' : 'Hembus perlahan'); $('#rest i').style.transform = `scale(${0.55 + 0.45 * Math.sin(c * Math.PI)})`; }
     let target = resting ? 4.5 : st.speed * (body ? 0.85 : 1);
     if (body && !resting) target *= 0.6 + 0.45 * Math.min(1, (G?.cadence || 0) / 2.6); // lari setempat = laju

@@ -20,6 +20,11 @@ npm test        # ujian pengesanan gerakan
 
 P = jeda, M = senyap.
 
+## Telefon (kamera selfie)
+
+Kamera hanya dibenarkan melalui HTTPS. `npm run build` turut menulis `../docs/lari-kampung/index.html` untuk GitHub Pages: Settings → Pages → Deploy from a branch → pilih branch, folder `/docs`.
+Buka pautan dalam Safari (iOS 16.4+) atau Chrome, sandarkan telefon tegak setinggi pinggang, berdiri 2–3 m. Arahan disebut dengan suara jika telefon ada suara Melayu/Indonesia. Untuk skrin besar, cermin skrin telefon ke TV.
+
 ## Ubah suai
 
 - `src/gestures.js` → `TUNE`: kepekaan gerakan (`laneEnter`, `jump`, `squat`; lebih kecil = lebih peka)

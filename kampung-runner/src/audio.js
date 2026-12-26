@@ -22,6 +22,15 @@ function tick() {
     next += 0.135; step++;
   }
 }
+// Arahan suara: pemain berdiri 2-3 m jauhnya dan tidak dapat baca skrin telefon
+let said = '', saidAt = 0;
+export function say(t, force) {
+  const sy = globalThis.speechSynthesis; if (!sy || muted) return; const now = performance.now();
+  if (!force && (now - saidAt < 2200 || (t === said && now - saidAt < 6000))) return;
+  said = t; saidAt = now; const vs = sy.getVoices().filter((v) => v.localService !== false), v = vs.find((x) => /^ms/i.test(x.lang)) || vs.find((x) => /^id/i.test(x.lang));
+  if (vs.length && !v) return; // suara Inggeris menyebut BM dengan teruk: lebih baik senyap
+  const u = new SpeechSynthesisUtterance(t); u.lang = v?.lang || 'ms-MY'; if (v) u.voice = v; sy.cancel(); sy.speak(u);
+}
 export const audio = {
   init() { if (ac) { ac.resume(); return; } const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; ac = new C(); master = ac.createGain(); master.gain.value = muted ? 0 : 0.7; master.connect(ac.destination); music = ac.createGain(); music.gain.value = 0.5; music.connect(master); },
   music(on) { if (!ac) return; clearInterval(timer); timer = null; if (on) { next = ac.currentTime + 0.05; timer = setInterval(tick, 50); } },

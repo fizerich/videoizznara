@@ -22,4 +22,5 @@ async function make(out, { lite = false, test = false } = {}) {
   wr(out, html); console.log(out, (html.length / 1048576).toFixed(1) + ' MB');
 }
 if (process.argv.includes('--test')) await make('dist/test.html', { test: true });
-else { await make('dist/lari-kampung.html'); await make('dist/lari-kampung-lite.html', { lite: true }); }
+else { await make('dist/lari-kampung.html'); mkdirSync('../docs/lari-kampung', { recursive: true }); wr('../docs/lari-kampung/index.html', rd('dist/lari-kampung.html')); wr('../docs/.nojekyll', ''); // GitHub Pages
+  await make('dist/lari-kampung-lite.html', { lite: true }); }

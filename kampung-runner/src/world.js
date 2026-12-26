@@ -23,12 +23,12 @@ export class World {
   constructor(canvas) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    this.quality = Math.min(devicePixelRatio || 1, 1.75); r.setPixelRatio(this.quality);
+    this.quality = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.4 : 1.75); r.setPixelRatio(this.quality);
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog('#fff', 45, VIEW - 15);
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 600);
     this.hemi = new THREE.HemisphereLight('#e6f4ff', '#a98d5e', 1.75); this.scene.add(this.hemi);
     const s = this.sun = new THREE.DirectionalLight('#fff', 2.5); s.position.set(-16, 26, 10); s.target.position.set(0, 0, -12);
-    s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.04;
+    s.castShadow = true; s.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches ? 1024 : 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.04;
     Object.assign(s.shadow.camera, { left: -26, right: 26, top: 34, bottom: -26, near: 1, far: 90 }); this.scene.add(s, s.target);
 
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
