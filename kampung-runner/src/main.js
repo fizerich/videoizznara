@@ -193,6 +193,8 @@ function step(dt) {
   const tx = m && wide ? -2.6 : player.x * 0.62, w = player.cheer, hu = player.human || player.toon, ty = m ? 2.5 : w ? (hu ? 2.1 : 2.7) : hu ? 3.7 : 4.3, tz = m ? 5.4 : w ? (hu ? 5 : 6) : hu ? 6 : 6.8;
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.lx += ((m && wide ? -2.2 : m && theme.facing ? -1.1 : player.x * 0.5) - cam.lx) * k; cam.ly += ((m ? (wide ? 1.7 : theme.facing ? -1.7 : 0.4) : w ? 2.6 : 1.35) - cam.ly) * k;
   c.position.set(cam.x + (Math.random() - 0.5) * sh, cam.y + (Math.random() - 0.5) * sh, cam.z); c.lookAt(cam.lx, cam.ly, -7);
+  // Telefon: naikkan watak ke sebelah tajuk supaya tidak terlindung oleh kad menu
+  const W = innerWidth, H = innerHeight; if (m && !wide && theme.facing && player.toon) { const el = $('#menu .row').getBoundingClientRect(), top = Math.max(120, el.top), hg = player.head.still ? 1.72 : 2.1; c.position.set(0, hg * 0.6, hg * H / (1.507 * top * 0.57)); c.lookAt(0, hg / 2, 0); c.setViewOffset(W, H, -W * 0.24, H * 0.5 - top * 0.655, W, H); } else if (c.view?.enabled) c.clearViewOffset();
 }
 let first = true;
 const cam = { x: -2.6, y: 2.5, z: 5.4, lx: -2.2, ly: 1.7 };
