@@ -198,7 +198,8 @@ function step(dt) {
     if (S.t > 4.2) gameOver(true);
   } else if (state === 'menu' && !theme.facing) { speed = 5; world.dist += speed * dt; }
   text('#score', Math.floor(S.score)); text('#coins', S.coins); text('#metres', world.finish ? `${Math.max(0, Math.ceil(world.goal - world.dist))} m lagi` : Math.floor(world.dist) + ' m');
-  if (player.update(dt, state === 'run' || state === 'menu' || state === 'win' ? speed : 0, LANE)) world.burst('puff', player.x, 0.1, 6, 3);
+  if (player.update(dt, state === 'run' || state === 'menu' || state === 'win' ? speed : 0, LANE, body && state === 'run' && !S.resting ? G?.cadence || 0 : 0)) world.burst('puff', player.x, 0.1, 6, 3);
+  if (player.stepped) world.burst('puff', player.x, 0.08, 2, 1.6); // debu di kaki semasa berlari
   player.g.visible = !(S.inv > 0 && state === 'run' && Math.floor(S.inv * 12) % 2);
   bubble.visible = S.shield > 0 && (S.shield > 1.5 || Math.floor(S.shield * 8) % 2 === 0); bubble.position.set(player.x, player.y + 1.15 - player.sl * 0.35, 0); bubble.scale.setScalar(1 + Math.sin(S.t * 6) * 0.03);
   player.waving = theme.facing && state === 'menu'; player.cheer = state === 'win' && S.t > 0.8 || state === 'over' && !!S.stars; const ry = player.waving ? Math.PI - 0.35 : player.cheer ? Math.PI : 0; player.g.rotation.y += (ry - player.g.rotation.y) * (first ? 1 : 1 - Math.exp(-dt * 7)); first = false;

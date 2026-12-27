@@ -56,28 +56,31 @@ export class Player {
   jump(body) { if (this.y > 0.02) return false; this.grav = body ? 17 : 22; this.vy = body ? 8.3 : 8.6; this.slideT = 0; this.held = false; return true; }
   duck() { this.slideT = 0.75; if (this.y > 0) this.vy = Math.min(this.vy, -12); }
 
-  update(dt, speed, laneW) {
+  update(dt, speed, laneW, cad = 0) {
     const tx = this.lane * laneW, dx = tx - this.x; this.x += dx * (1 - Math.exp(-dt * 13));
     this.lean += (Math.max(-1, Math.min(1, dx)) * -0.28 - this.lean) * (1 - Math.exp(-dt * 12));
     let landed = false;
     if (this.y > 0 || this.vy > 0) { this.vy -= (this.grav || 22) * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; landed = true; } }
     this.slideT = Math.max(0, (this.slideT || 0) - dt); this.slide = (this.slideT > 0 || this.held) && this.y < 0.3;
     this.sl += ((this.slide ? 1 : 0) - this.sl) * (1 - Math.exp(-dt * 18));
-    this.phase += dt * (3.5 + speed * 0.95);
+    // Mod badan: kaki avatar ikut rentak kaki pemain. run: 0 = jalan, 1 = lari penuh
+    const was = Math.floor(this.phase / Math.PI + 0.5); this.phase += dt * (cad > 1 ? Math.max(3.5 + speed * 0.95, Math.min(18, cad * Math.PI * 1.1)) : 3.5 + speed * 0.95);
+    this.run = (this.run || 0) + (Math.max(0, Math.min(1, (speed - 3.5) / 3.5)) - (this.run || 0)) * (1 - Math.exp(-dt * 7)); const run = this.toon ? this.run : 0;
+    this.stepped = run > 0.7 && this.y === 0 && !this.slide && Math.floor(this.phase / Math.PI + 0.5) !== was;
     const s = this.sl, air = Math.min(1, this.y * 2), amp = Math.min(1, 0.25 + speed / 11), ph = this.phase, c = Math.sin(ph);
     this.g.position.set(this.x, this.y, 0); this.body.rotation.set(0, 0, this.lean);
-    this.body.position.y = Math.abs(Math.cos(ph)) * 0.09 * amp * (1 - air) - s * (this.toon ? this.drop : 0.42);
+    this.body.position.y = Math.abs(Math.cos(ph)) * (0.09 + run * 0.1) * amp * (1 - air) - s * (this.toon ? this.drop : 0.42);
     if (this.human) { // model berangka: langkah kaki ikut laju sebenar
       this.body.position.y = 0; this.amp = (this.amp ?? 0) + (Math.min(1, speed / 7.5) - (this.amp ?? 0)) * (1 - Math.exp(-dt * 8));
       this.human.pose({ ph: this.phase * 0.82, amp: this.amp, air, slide: s, cheer: this.cheer, wave: this.waving, time: performance.now() / 1000 }); return landed;
     }
     this.legs.forEach((l, i) => {
       const w = i ? -c : c, w2 = Math.cos(ph) * (i ? -1 : 1);
-      l.rotation.x = (w * 1.0 * amp) * (1 - air) * (1 - s) + air * (i ? 1.3 : -0.5) + s * 1.55;
-      l.k.rotation.x = -(Math.max(0, w2) * 1.5 * amp + 0.15) * (1 - air) * (1 - s) - air * (i ? 1.5 : 0.7) - s * (i ? 0.2 : 1.6);
+      l.rotation.x = (w * (1 + run * 0.25) * amp) * (1 - air) * (1 - s) + air * (i ? 1.3 : -0.5) + s * 1.55;
+      l.k.rotation.x = -(Math.max(0, w2) * (1.5 + run * 0.45) * amp + 0.15) * (1 - air) * (1 - s) - air * (i ? 1.5 : 0.7) - s * (i ? 0.2 : 1.6);
     });
-    this.arms.forEach((a, i) => { a.rotation.x = (i ? c : -c) * 0.95 * amp * (1 - air) * (1 - s) + air * 2.3 + s * -0.7; a.f.rotation.x = 1.35 * (1 - s * 0.6) * (1 - air * 0.5); });
-    this.torso.rotation.set(-0.13 * amp + s * 0.75, c * 0.1 * amp, 0); this.torso.position.y = this.baseY; this.head.rotation.x = 0.08 - s * 0.5;
+    this.arms.forEach((a, i) => { a.rotation.x = (i ? c : -c) * (0.95 + run * 0.35) * amp * (1 - air) * (1 - s) + air * 2.3 + s * -0.7; a.f.rotation.x = 1.35 * (1 - s * 0.6) * (1 - air * 0.5); });
+    this.torso.rotation.set(-(0.13 + run * 0.13) * amp * (1 - s) + s * 0.75, c * 0.1 * amp, 0); this.torso.position.y = this.baseY; this.head.rotation.x = 0.08 - s * 0.5;
     if (this.toon) { const b = Math.cos(ph * 2) * 0.035 * amp * (1 - air), sq = landed ? 0.14 : this.sq || 0; this.sq = sq * Math.exp(-dt * 9); const z = this.size; this.body.scale.set(z * (1 + this.sq - b * 0.5 + s * 0.06), z * (1 - this.sq + b + air * 0.05 - s * 0.16), z * (1 + this.sq)); if (this.head.still) { this.head.rotation.x = 0; this.torso.rotation.z = -c * 0.07 * amp; return this.limbs(speed, air, ph, landed); } this.head.rotation.z = -c * 0.06 * amp; this.head.rotation.y = -c * 0.08 * amp; }
     return this.limbs(speed, air, ph, landed);
   }

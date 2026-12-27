@@ -9,7 +9,7 @@ export const TUNE = {
   jump: 0.2,        // pinggul naik
   squat: 0.36,      // bahu turun
   squatHold: 0.09,  // saat, supaya lenturan sebelum lompat tidak dikira tunduk
-  knee: 0.07,       // beza tinggi lutut kiri/kanan untuk satu langkah
+  knee: 0.085,      // gerakan lutut (kiri lawan kanan) berpatah balik untuk satu langkah
   calibTime: 1.6,
   lostAfter: 1.0,
 };
@@ -27,7 +27,7 @@ export class Gestures {
     this.airborne = false;
     this.lowSince = null;
     this.sliding = false;
-    this.kneeSide = 0;
+    this.kneeSide = 0; this.ext = null;
     this.steps = []; this.cad = 0;
     this.handsSince = null;
     this.lastSeen = null;
@@ -57,7 +57,8 @@ export class Gestures {
       x: (1 - (lm[11].x + lm[12].x + lm[23].x + lm[24].x) / 4) * aspect,
       hip: mid(lm[23].y, lm[24].y),
       sh: mid(lm[11].y, lm[12].y),
-      knee: lm[25].y - lm[26].y,
+      // buku lali membantu bila lutut diangkat rendah
+      knee: lm[25].y - lm[26].y + ((lm[27].visibility ?? 1) > 0.6 && (lm[28].visibility ?? 1) > 0.6 ? (lm[27].y - lm[28].y) * 0.4 : 0),
     };
     // Penapis ringan: buang getaran tanpa menambah lengah yang ketara.
     const k = 1 - Math.exp(-dt / 0.035);
@@ -98,18 +99,21 @@ export class Gestures {
     out.slide = this.sliding;
 
     // Lari setempat: lutut naik turun bergilir
-    const kd = f.knee / T;
-    const side = kd > TUNE.knee ? 1 : kd < -TUNE.knee ? -1 : 0;
-    const hold = this.airborne || this.sliding; // lutut semasa tunduk/lompat bukan langkah
-    if (side && side !== this.kneeSide) { if (this.kneeSide && !hold) this.steps.push(t); this.kneeSide = side; }
+    // Kira setiap kali arah gerakan berpatah balik, bukan paras mutlak: langkah rendah
+    // dan badan/kamera yang senget tetap dikira.
+    const kd = f.knee / T, hold = this.airborne || this.sliding; // lutut semasa tunduk/lompat bukan langkah
+    this.ext ??= kd;
+    if (this.kneeSide >= 0 && kd > this.ext || this.kneeSide <= 0 && kd < this.ext) { if (this.kneeSide) this.ext = kd; }
+    const side = kd - this.ext > TUNE.knee ? 1 : this.ext - kd > TUNE.knee ? -1 : 0;
+    if (side && side !== this.kneeSide) { if (this.kneeSide && !hold) this.steps.push(t); this.kneeSide = side; this.ext = kd; }
     // Rentak sebenar daripada jarak masa antara langkah, bukan kiraan kasar, supaya
     // laju permainan naik dan turun serta-merta mengikut badan.
     if (hold) this.steps = this.steps.map((s) => Math.min(t, s + dt)); // kekalkan laju semasa lompat/tunduk
     this.steps = this.steps.filter((s) => t - s < 1.3).slice(-5);
     const n = this.steps.length, since = n ? Math.max(0.1, t - this.steps[n - 1]) : 9;
-    const raw_ = n > 1 ? Math.min((n - 1) / Math.max(0.1, this.steps[n - 1] - this.steps[0]), 1.25 / since) : n ? 0.8 : 0;
+    const raw_ = since > 0.95 ? 0 : n > 1 ? Math.min((n - 1) / Math.max(0.1, this.steps[n - 1] - this.steps[0]), 1.25 / since) : n ? 0.8 : 0;
     this.cad += (raw_ - this.cad) * (1 - Math.exp(-dt / 0.18));
-    out.cadence = this.cad; out.effort = Math.max(0, Math.min(1.4, this.cad / 3 || 0)); // 3 langkah sesaat = larian biasa
+    out.cadence = this.cad; out.effort = Math.max(0, Math.min(1.4, this.cad / 2.7 || 0)); // 2.7 langkah sesaat = larian biasa
 
     // Ikut hanyutan perlahan (pemain makin dekat/jauh), hanya semasa berdiri biasa
     if (!this.airborne && !this.sliding && Math.abs(rise) < 0.15 && Math.abs(riseSh) < 0.2) {

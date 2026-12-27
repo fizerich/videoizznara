@@ -89,3 +89,14 @@ test('laju sentiasa munasabah bila lari, tunduk dan lompat bercampur lama', () =
   const e = all.map((o) => o.effort);
   assert.ok(e.every((x) => x >= 0 && x <= 1.4), `usaha antara ${Math.min(...e)} dan ${Math.max(...e)}`);
 });
+
+test('langkah rendah, badan senget dan pengesan perlahan tetap dikira', () => {
+  for (const [fps, sps, amp, bias] of [[20, 3, 0.08, 0], [20, 3, 0.12, 0.09], [12, 4, 0.12, 0.04]]) {
+    const g = new Gestures(); let t = 0; const c = [];
+    while (t < 14) { t += 1 / fps; const o = g.feed(body({ T: 0.2, noise: 0.03, knee: bias + (t > 3 ? amp * Math.sin(t * Math.PI * sps) : 0) }), t); if (t > 6) c.push(o.cadence); }
+    const avg = c.reduce((a, b) => a + b) / c.length; assert.ok(Math.abs(avg - sps) < 0.5, `${sps}/s dikira ${avg}`);
+  }
+});
+test('berdiri diam tidak dikira berlari walaupun titik badan bergetar', () => {
+  const { run } = rig({ noise: 0.05 }); run(2.5, still); const r = run(30, still); assert.ok(r.reduce((a, o) => a + o.effort, 0) / r.length < 0.12);
+});
