@@ -4,7 +4,7 @@ import { theme } from 'theme';
 import { Sky, solidMaterial, leafMaterial, loadDetail, uTime } from './real.js';
 import { finishProps, LINE_GAP } from './finish.js';
 
-export const LANE = 2.4, VIEW = 170;
+export const LANE = 2.4, PHONE = matchMedia('(pointer:coarse)').matches, VIEW = PHONE ? 125 : 170;
 const { BIOMES, OBST } = theme;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
@@ -13,10 +13,10 @@ THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_
   'if (!isOrthographic) { float bd = max(0.0, -mvPosition.z - 14.0); mvPosition.y -= bd * bd * 0.0008; }\n gl_Position = projectionMatrix * mvPosition;');
 
 export class World {
-  constructor(canvas) {
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    this.quality = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.4 : 1.75); r.setPixelRatio(this.quality);
+  constructor(canvas, eco) {
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !eco, powerPreference: 'high-performance' });
+    r.shadowMap.enabled = !eco; r.shadowMap.type = THREE.PCFShadowMap;
+    this.quality = Math.min(devicePixelRatio || 1, eco ? 0.9 : PHONE ? 1.25 : 1.75); r.setPixelRatio(this.quality);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure || 1;
     this.scene = new THREE.Scene(); this.scene.environmentIntensity = 0.55; this.scene.fog = new THREE.Fog('#fff', 45, VIEW - 15);
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 600);

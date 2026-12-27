@@ -5,13 +5,13 @@ import colUrl from '../assets/detail.webp';
 import hgtUrl from '../assets/height.webp';
 
 export const uTime = { value: 0 };
-const S = 512, N = 12, img = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const PHONE = matchMedia('(pointer:coarse)').matches, S = PHONE ? 256 : 512, N = 12, img = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 const pixels = (im, w = im.width, h = im.height) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; };
 
 const tex = new THREE.DataArrayTexture(new Uint8Array(4 * N).fill(180), 1, 1, N); tex.needsUpdate = true;
 const uTex = { value: tex };
 export async function loadDetail() {
-  const [a, b] = await Promise.all([img(colUrl), img(hgtUrl)]), c = pixels(a), h = pixels(b);
+  const [a, b] = await Promise.all([img(colUrl), img(hgtUrl)]), c = pixels(a, S, S * N), h = pixels(b, S, S * N);
   for (let i = 0; i < c.length; i += 4) c[i + 3] = h[i];
   const t = new THREE.DataArrayTexture(new Uint8Array(c.buffer), S, S, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; uTex.value = t;
 }

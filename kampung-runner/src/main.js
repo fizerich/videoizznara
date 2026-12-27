@@ -9,7 +9,9 @@ import * as pose from 'pose';
 const { BIOMES } = theme;
 const $ = (s) => document.querySelector(s), lite = __LITE__;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(theme.key + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(theme.key + k, JSON.stringify(v)); } catch { /* mod peribadi */ } } };
-const world = new World($('#gl')), gest = new Gestures(), video = $('#v'), player = new Player(store.get('w', __CHAR__));
+// Jika cubaan badan yang lepas membuat halaman mati, mula semula dengan mod paling ringan
+if (store.get('try', 0)) { store.set('eco', 1); store.set('try', 0); }
+const eco = !!store.get('eco', 0), world = new World($('#gl'), eco), gest = new Gestures(), video = $('#v'), player = new Player(store.get('w', __CHAR__));
 world.scene.add(player.g);
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.35, 24, 16), new THREE.MeshLambertMaterial({ color: '#c9f4ff', emissive: '#3f8fa8', transparent: true, opacity: 0.36, depthWrite: false })); bubble.visible = false; world.scene.add(bubble);
 let mode = store.get('mode', 'finish'), tip = 0; const nextTip = () => theme.tips?.[tip++ % theme.tips.length];
@@ -29,7 +31,7 @@ const nama = () => $('#nama').value.trim() || 'Adik';
 
 // ---------- Aliran ----------
 function menu() {
-  token++; state = 'menu'; body = false; pose.closeCamera(video); awake(false); audio.music(true); audio.soft(true); audio.tempo(1); world.reset(); player.reset(); S = fresh(); lm = G = null;
+  store.set('try', 0); token++; state = 'menu'; body = false; pose.closeCamera(video); awake(false); audio.music(true); audio.soft(true); audio.tempo(1); world.reset(); player.reset(); S = fresh(); lm = G = null;
   $('#hud').hidden = $('#cam').hidden = true; show('menu');
 }
 function begin() { // 3-2-1
@@ -42,10 +44,11 @@ async function startBody() {
   try {
     msg.textContent = 'Benarkan kamera'; say('Sedia', true); await pose.openCamera(video);
     if (my !== token) { if (state === 'menu') pose.closeCamera(video); return; }
-    msg.textContent = 'Memuatkan pengesan badan…'; await new Promise((r) => setTimeout(r, 60)); await pose.loadModel();
+    msg.textContent = 'Memuatkan pengesan badan…'; await new Promise((r) => setTimeout(r, 60)); store.set('try', 1);
+    await pose.loadModel(eco, (k) => { if (my === token) $('#calBar i').style.width = k * 100 + '%'; });
   } catch (e) {
-    console.error(e); if (my !== token) return; menu();
-    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka pautan ini dalam Safari atau Chrome, bukan dalam aplikasi seperti Threads, WhatsApp atau Facebook.' }[e.name] || 'Pengesan badan gagal dimuatkan. Kemas kini pelayar atau telefon, kemudian cuba lagi.');
+    console.error(e); store.set('try', 0); if (my !== token) return; menu();
+    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', TimeoutError: 'Pengesan badan terlalu lambat dimuatkan. Tutup aplikasi dan tab lain, muat semula halaman, kemudian cuba lagi.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka pautan ini dalam Safari atau Chrome, bukan dalam aplikasi seperti Threads, WhatsApp atau Facebook.' }[e.name] || 'Pengesan badan gagal dimuatkan. Kemas kini pelayar atau telefon, kemudian cuba lagi.');
   }
 }
 const note = (t) => { $('#note').textContent = t; };
@@ -109,10 +112,10 @@ if (lite || matchMedia('(pointer:coarse)').matches) { if (!lite) $('#bKeys').tex
 else note('Jarak 2 hingga 3 meter dari kamera. Video tidak keluar dari komputer ini. Kekunci: anak panah, P jeda, M senyap.');
 
 // ---------- Badan ----------
-let aspect = 0;
+let aspect = 0, seen = false;
 function readBody(now) {
   if (!body || !video.srcObject) return;
-  const r = pose.detect(video, now); if (r === undefined) return; lm = r;
+  const r = pose.detect(video, now); if (r === undefined) return; lm = r; if (!seen) { seen = true; store.set('try', 0); }
   const as = video.videoWidth / video.videoHeight;
   if (aspect && Math.abs(as - aspect) > 0.05) { gest.reset(); pause('Skrin berpusing. Berdiri diam sekejap.'); } // ukur semula
   aspect = as; G = gest.feed(lm, now / 1000, as);
@@ -198,8 +201,9 @@ let last = 0, slowF = 0;
 function frame(now) {
   requestAnimationFrame(frame); const real = (now - last) / 1000 || 0.016; last = now;
   // Komputer perlahan: turunkan kualiti secara automatik
-  if (real < 0.5) { slowF = real > 0.03 ? slowF + 1 : Math.max(0, slowF - 0.5); if (slowF > 60) { slowF = 0; if (world.lowerQuality()) fit(); } }
+  if (real < 3 && state !== 'calib') { slowF = real > 0.034 ? slowF + (real > 0.08 ? 6 : 1) : Math.max(0, slowF - 0.5); if (slowF > 60) { slowF = 0; if (world.lowerQuality()) fit(); } }
   readBody(now);
+  if (state === 'calib') return; // grafik 3D berhenti: semua tenaga untuk kamera & pengesan badan
   if (state !== 'pause') { let dt = Math.min(real, 0.1); while (dt > 0) { const h = Math.min(dt, 0.034); advance(h); dt -= h; } }
   world.render();
 }

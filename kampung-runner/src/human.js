@@ -7,7 +7,7 @@ const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), mix = (a, b, k
 export class Human {
   constructor(bytes, onReady) {
     this.root = new THREE.Group(); this.ready = false;
-    const L = new GLTFLoader(); L.register((p) => ({ name: 'IMG', loadTexture: async (i) => { const v = await p.getDependency('bufferView', p.json.images[i].bufferView), u = new Uint8Array(v); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); const im = new Image(); im.src = 'data:image/webp;base64,' + btoa(s); await im.decode(); const t = new THREE.Texture(im); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; } }));
+    const L = new GLTFLoader(); L.register((p) => ({ name: 'IMG', loadTexture: async (i) => { const v = await p.getDependency('bufferView', p.json.images[i].bufferView), u = new Uint8Array(v); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); const im = new Image(); im.src = 'data:image/webp;base64,' + btoa(s); await im.decode(); let src = im; if (im.width > 512 && matchMedia('(pointer:coarse)').matches) { src = document.createElement('canvas'); src.width = src.height = 512; src.getContext('2d').drawImage(im, 0, 0, 512, 512); } const t = new THREE.Texture(src); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; } }));
     L.parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '', (g) => {
       const b = this.b = {}; g.scene.traverse((o) => {
         if (o.isBone) { b[o.name] = o; o.userData.p = o.position.clone(); }

@@ -1,23 +1,34 @@
 // Kamera + MediaPipe. Semua pemprosesan berlaku dalam peranti ini.
 import { PoseLandmarker } from '@mediapipe/tasks-vision';
 
-async function unpack(id, type) { // data digzip + base64 dalam HTML
-  const bin = atob(document.getElementById(id).textContent.trim()), u = new Uint8Array(bin.length);
+const raw = {}; // data mampat dikeluarkan sekali, kemudian teksnya dibuang dari halaman untuk jimat memori
+async function unpack(id) { // data digzip + base64 dalam HTML
+  if (raw[id]) return raw[id];
+  const el = document.getElementById(id); let bin = atob(el.textContent.trim()); const u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  return type ? URL.createObjectURL(new Blob([buf], { type })) : new Uint8Array(buf);
+  bin = null; raw[id] = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).blob(); el.remove(); return raw[id];
 }
-let lmk;
-export async function loadModel() {
+const rest = () => new Promise((r) => setTimeout(r, 30)), within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('lambat'), { name: 'TimeoutError' })), ms))]);
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let lmk, loading;
+/** cpu = elak GPU (dikongsi dengan grafik 3D). iPhone/iPad sentiasa guna CPU: lebih stabil dan kurang memori. */
+export function loadModel(cpu, onStep = () => {}) { return (loading ??= load(cpu || ios, onStep).catch((e) => { loading = null; throw e; })); }
+async function load(cpu, onStep) {
   if (lmk) return;
-  const [wasmLoaderPath, wasmBinaryPath, model] = await Promise.all([unpack('mp-js', 'text/javascript'), unpack('mp-wasm', 'application/wasm'), unpack('mp-model')]);
+  onStep(0.1); const js = await unpack('mp-js'); await rest(); onStep(0.25);
+  const wasm = await unpack('mp-wasm'); await rest(); onStep(0.5);
+  const model = new Uint8Array(await (await unpack('mp-model')).arrayBuffer()); await rest(); onStep(0.65);
+  const wasmLoaderPath = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })), wasmBinaryPath = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
   const make = (delegate) => PoseLandmarker.createFromOptions({ wasmLoaderPath, wasmBinaryPath }, { baseOptions: { modelAssetBuffer: model.slice(), delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-  try { lmk = await make('GPU'); } catch (e) { console.warn('GPU gagal, guna CPU', e); lmk = await make('CPU'); }
+  if (!cpu) { const g = make('GPU'); try { lmk = await within(g, 15000); } catch (e) { console.warn('GPU gagal, guna CPU', e); g.then((x) => x !== lmk && x.close(), () => {}); } }
+  if (!lmk) { onStep(0.8); lmk = await within(make('CPU'), 40000); }
+  for (const k of ['mp-js', 'mp-wasm', 'mp-model']) delete raw[k];
+  onStep(1);
 }
 export async function openCamera(video) {
   if (video.srcObject?.active) { await video.play(); return; }
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NotSupportedError' });
-  video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 }, facingMode: 'user' } });
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' } });
   await video.play();
 }
 export function closeCamera(video) { video.srcObject?.getTracks().forEach((t) => t.stop()); video.srcObject = null; }
