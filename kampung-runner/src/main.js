@@ -176,7 +176,7 @@ function step(dt) {
     }
     if (body && !resting) { if (player.y > 0.02) target = Math.max(target, 6.5); else if (player.slide) target = Math.max(target, 4.5); } // lompatan tetap melepasi halangan
     if (S.slow > 0) { S.slow -= dt; target *= 0.45; }
-    S.speed += (target - S.speed) * (1 - Math.exp(-dt * (body && player.y > 0.02 ? 14 : 4))); audio.tempo(0.88 + Math.min(0.42, S.speed / 34)); speed = S.speed;
+    S.speed += (target - S.speed) * (1 - Math.exp(-dt * (body && player.y > 0.02 ? 14 : 4))); S.speed = Math.max(0, Math.min(40, S.speed || 0)); audio.tempo(0.88 + Math.min(0.42, S.speed / 34)); speed = S.speed;
     world.dist += speed * dt; S.score += speed * dt; S.inv = Math.max(0, S.inv - dt); S.shield = Math.max(0, S.shield - dt);
     $('#bar i').style.width = Math.min(1, world.finish ? world.dist / world.goal : into / (st.end - st.start)) * 100 + '%';
     if (world.dist >= world.goal) win();

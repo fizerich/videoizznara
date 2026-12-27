@@ -100,15 +100,16 @@ export class Gestures {
     // Lari setempat: lutut naik turun bergilir
     const kd = f.knee / T;
     const side = kd > TUNE.knee ? 1 : kd < -TUNE.knee ? -1 : 0;
-    if (side && side !== this.kneeSide) { if (this.kneeSide) this.steps.push(t); this.kneeSide = side; }
+    const hold = this.airborne || this.sliding; // lutut semasa tunduk/lompat bukan langkah
+    if (side && side !== this.kneeSide) { if (this.kneeSide && !hold) this.steps.push(t); this.kneeSide = side; }
     // Rentak sebenar daripada jarak masa antara langkah, bukan kiraan kasar, supaya
     // laju permainan naik dan turun serta-merta mengikut badan.
-    if (this.airborne || this.sliding) this.steps = this.steps.map((s) => s + dt); // kekalkan laju semasa lompat/tunduk
+    if (hold) this.steps = this.steps.map((s) => Math.min(t, s + dt)); // kekalkan laju semasa lompat/tunduk
     this.steps = this.steps.filter((s) => t - s < 1.3).slice(-5);
-    const n = this.steps.length, since = n ? t - this.steps[n - 1] : 9;
-    const raw_ = n > 1 ? Math.min((n - 1) / (this.steps[n - 1] - this.steps[0]), 1.25 / since) : n ? 0.8 : 0;
+    const n = this.steps.length, since = n ? Math.max(0.1, t - this.steps[n - 1]) : 9;
+    const raw_ = n > 1 ? Math.min((n - 1) / Math.max(0.1, this.steps[n - 1] - this.steps[0]), 1.25 / since) : n ? 0.8 : 0;
     this.cad += (raw_ - this.cad) * (1 - Math.exp(-dt / 0.18));
-    out.cadence = this.cad; out.effort = Math.min(1.4, this.cad / 3); // 3 langkah sesaat = larian biasa
+    out.cadence = this.cad; out.effort = Math.max(0, Math.min(1.4, this.cad / 3 || 0)); // 3 langkah sesaat = larian biasa
 
     // Ikut hanyutan perlahan (pemain makin dekat/jauh), hanya semasa berdiri biasa
     if (!this.airborne && !this.sliding && Math.abs(rise) < 0.15 && Math.abs(riseSh) < 0.2) {

@@ -80,3 +80,12 @@ test('kalibrasi menolak pemain yang bergerak atau terlalu dekat', () => {
   assert.ok(!rig().run(3, (t) => ({ dx: Math.sin(t * 3) })).at(-1).calibrated);
   assert.match(rig({ T: 0.45, hip: 0.75 }).run(1, still).at(-1).hint, /Undur/);
 });
+
+test('laju sentiasa munasabah bila lari, tunduk dan lompat bercampur lama', () => {
+  const { run } = rig({ T: 0.18, noise: 0.05 });
+  run(2.5, still);
+  const all = run(240, (t) => { const m = t % 4; return { ...jog(t), dy: m > 2.6 && m < 3.4 ? -0.5 : m > 1 && m < 1.4 ? 0.5 : 0, knee: 0.3 * Math.sin(t * 2 * Math.PI * 2.2) }; });
+  assert.ok(all.some((o) => o.slide) && all.some((o) => o.jump));
+  const e = all.map((o) => o.effort);
+  assert.ok(e.every((x) => x >= 0 && x <= 1.4), `usaha antara ${Math.min(...e)} dan ${Math.max(...e)}`);
+});
