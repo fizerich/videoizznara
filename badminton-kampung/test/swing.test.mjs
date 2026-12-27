@@ -20,3 +20,9 @@ test('hayunan atas ke bawah = pukul sekali sahaja, bawah ke atas = lob', () => {
   assert.deepEqual(run([0.5, -1.1], [0.1, 0.6]), ['hit']); assert.deepEqual(run([0.5, 1.1], [0.3, -0.7]), ['lob']);
 });
 test('tiada orang: beri arahan', () => { assert.match(new Swing().feed(null, 0).hint, /Berdiri/); });
+
+test('avatar meniru lengan: kanan ke atas, kiri ke sisi, lompat dan cangkung', () => {
+  const [g, t0] = ready(), lm = body(0.5, [0.35, -1.2], [-1.4, 0]); lm[14] = { x: lm[12].x, y: lm[12].y - 0.12, visibility: 1 }; lm[13] = { x: lm[11].x + 0.08, y: lm[11].y, visibility: 1 };
+  let p = g.feed(lm, t0 + 0.05).pose; assert.ok(p.arms[1][0][1] > 0.95, 'lengan kanan naik'); assert.ok(p.arms[0][0][0] < -0.95, 'lengan kiri ke kiri'); assert.ok(Math.abs(p.lean) < 0.02);
+  const sh = (d) => body().map((q) => ({ ...q, y: q.y + d })); p = g.feed(sh(-0.08), t0 + 0.1).pose; assert.ok(p.jump > 0.2 && !p.crouch); p = g.feed(sh(0.09), t0 + 0.15).pose; assert.ok(p.crouch > 0.3 && !p.jump);
+});

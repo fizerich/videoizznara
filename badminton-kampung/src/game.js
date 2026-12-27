@@ -110,7 +110,7 @@ export class Match {
     for (const q of this.p) { q.cool = Math.max(0, q.cool - dt); q.px = q.x; q.pz = q.z; }
     if (this.phase === 'serve') {
       const q = this.p[this.server], o = this.p[1 - this.server];
-      if (this.net) { this.steer(me, input, dt); this.drift(foe, dt); } else { this.go(q, 0, q.s * 4.2, 4, dt); this.go(o, 0, o.s * HOME, 4, dt); } if (!this.net && (this.server === 1 || this.opt.auto)) { if (this.pt > 1.3) this.serve(); }
+      for (const c of [q, o]) if (c === me && !this.opt.auto) this.steer(me, input, dt); else if (this.net) this.drift(foe, dt); else this.go(c, 0, c.s * (c === q ? 4.2 : HOME), 4, dt); if (!this.net && (this.server === 1 || this.opt.auto)) { if (this.pt > 1.3) this.serve(); }
       b.p = { x: q.x + q.s * -0.42, y: 0.98, z: q.z - q.s * 0.5 };
     } else {
       if (this.opt.auto) this.think(me, 0, dt); else this.steer(me, input, dt);
@@ -124,16 +124,18 @@ export class Match {
   go(q, x, z, sp, dt) { const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < 0.02) return; const k = Math.min(1, sp * dt / d, dt * 9); q.x += dx * k; q.z += dz * k; }
   steer(q, { mx = 0, tx = null }, dt) {
     const LIM = W + 0.35, pl = this.ball.live && this.ball.by === 1 ? q.plan : null;
-    if (tx !== null) { const d = clamp(tx, -LIM, LIM) - q.x; q.x += clamp(d * Math.min(1, dt * 14), -7.5 * dt, 7.5 * dt); } else q.x += mx * 5.6 * dt;
-    if (pl && !mx && this.lv.assist) { const d = pl.x - q.x; q.x += Math.sign(d) * Math.min(Math.abs(d), 3 * this.lv.assist * dt); }
+    const body = this.opt.body, k = body ? 24 : 14, max = body ? 14 : 7.5;
+    if (tx !== null) { const d = clamp(tx, -LIM, LIM) - q.x; q.x += clamp(d * Math.min(1, dt * k), -max * dt, max * dt); } else q.x += mx * 5.6 * dt;
+    if (pl && !mx && tx === null && this.lv.assist) { const d = pl.x - q.x; q.x += Math.sign(d) * Math.min(Math.abs(d), 3 * this.lv.assist * dt); }
     q.x = clamp(q.x, -LIM, LIM);
-    const z = pl ? clamp(pl.z + 0.15, 1.1, L + 0.8) : HOME, d = z - q.z; q.z += clamp(d * Math.min(1, dt * 9), -4.6 * dt, 4.6 * dt); // depan/belakang automatik
+    let z = pl ? clamp(pl.z + 0.15, 1.1, L + 0.8) : HOME; if (body) { const e = z - HOME; z = HOME + Math.sign(e) * Math.max(0, Math.abs(e) - 0.9); } // mod badan: avatar tidak berlari sendiri kecuali bola jauh
+    const d = z - q.z; q.z += clamp(d * Math.min(1, dt * 9), -4.6 * dt, 4.6 * dt); // depan/belakang automatik
     if (q.sw) {
       q.sw.t += dt; const b = this.ball, w = this.opt.body ? 0.42 : 0.3;
       if (b.live && b.by === 1 && this.near(q)) this.strike(q); else if (q.sw.t > w) q.sw = null;
     }
   }
-  near(q, m = 0) { const p = this.ball.p; return Math.abs(p.x - q.x) < REACH + m && Math.abs(p.z - q.z) < 1.15 + m && p.y > 0.12 && p.y < 2.75; }
+  near(q, m = 0) { const p = this.ball.p, b = this.opt.body && q.s > 0; return Math.abs(p.x - q.x) < REACH + m + (b ? 0.2 : 0) && Math.abs(p.z - q.z) < 1.15 + m + (b ? 0.6 : 0) && p.y > 0.12 && p.y < 2.75; }
   strike(q) { // pemain kena bulu tangkis
     const { kind, aim } = q.sw, b = this.ball, y = b.p.y, foe = this.p[1]; q.sw = null; q.cool = 0.25;
     const good = clamp(1.15 - Math.abs(b.p.x - q.x) / REACH, 0.3, 1), x = clamp(Math.abs(aim) > 0.15 ? aim * 2.45 : -foe.x * 0.45 + (this.rnd() - 0.5) * 1.8, -2.6, 2.6);
