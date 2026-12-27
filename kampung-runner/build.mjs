@@ -1,4 +1,5 @@
 // node build.mjs        -> dist/<permainan>.html (penuh, dengan kamera), -lite.html dan ../docs/<permainan>/
+// node build.mjs --real -> gaya realistik lama (fail -real, dalam dist sahaja)
 // node build.mjs --test -> dist/test-<tema>.html dengan cangkuk ujian
 import { build } from 'esbuild';
 import { readFileSync as rd, writeFileSync as wr, mkdirSync, existsSync } from 'node:fs';
@@ -29,12 +30,12 @@ async function make(id, out, { lite = false, test = false, style = 'real' } = {}
   html = html.replace('<!--CSP-->', () => (lite ? '' : CSP)).replace('/*CSS*/', () => font(600) + font(800) + rd('src/style.css', 'utf8') + pg.css).replace('<!--DATA-->', () => data).replace('/*JS*/', () => js);
   wr(out, html); console.log(out, (html.length / 1048576).toFixed(1) + ' MB');
 }
-const test = process.argv.includes('--test'), anim = process.argv.includes('--anim');
+const test = process.argv.includes('--test'), style = process.argv.includes('--real') ? 'real' : 'anim';
 await Promise.all(Object.keys(PAGES).map(async (id) => {
-  const n = PAGES[id].id;
-  if (anim) { await make(id, `dist/test-${id}.html`, { test: true, style: 'anim' }); await make(id, `dist/${n}-anim.html`, { style: 'anim' }); mkdirSync(`../docs/pratonton-${n}`, { recursive: true }); wr(`../docs/pratonton-${n}/index.html`, rd(`dist/${n}-anim.html`)); return make(id, `dist/${n}-anim-lite.html`, { style: 'anim', lite: true }); }
-  if (test) return make(id, `dist/test-${id}.html`, { test: true });
-  await make(id, `dist/${n}.html`); await make(id, `dist/${n}-lite.html`, { lite: true });
+  const n = PAGES[id].id, f = style === 'real' ? `${n}-real` : n;
+  if (test) return make(id, `dist/test-${id}.html`, { test, style });
+  await make(id, `dist/${f}.html`, { style }); await make(id, `dist/${f}-lite.html`, { lite: true, style });
+  if (style === 'real') return; // gaya realistik disimpan dalam dist sahaja
   mkdirSync(`../docs/${n}`, { recursive: true }); wr(`../docs/${n}/index.html`, rd(`dist/${n}.html`)); // GitHub Pages
 }));
-if (!test && !anim) wr('../docs/.nojekyll', '');
+if (!test && style === 'anim') wr('../docs/.nojekyll', '');

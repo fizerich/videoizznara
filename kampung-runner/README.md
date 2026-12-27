@@ -11,7 +11,7 @@ npm run build   # -> dist/<permainan>.html (penuh), -lite.html (kekunci/sentuh s
 npm test        # ujian pengesanan gerakan
 ```
 
-Setiap `dist/<permainan>.html` ialah satu fail lengkap (~16 MB, tidak perlu internet). Klik dua kali untuk buka dalam Chrome atau Edge, atau muat naik ke mana-mana hos HTTPS.
+Setiap `dist/<permainan>.html` ialah satu fail lengkap (~12.5 MB, tidak perlu internet). Klik dua kali untuk buka dalam Chrome atau Edge, atau muat naik ke mana-mana hos HTTPS.
 
 | Gerakan | Kekunci | Kesan |
 |---|---|---|
@@ -38,7 +38,11 @@ Buka pautan dalam Safari (iOS 16.4+) atau Chrome, sandarkan telefon tegak seting
 - `src/themes/gigi.page.js`: tajuk, warna jenama, nombor WhatsApp, cawangan
 - `src/themes/*-props.js`: model 3D (dibina dengan kod; `T('plank', …)` memberi tekstur foto). Tema baharu = salin tiga fail tema dan daftar dalam `build.mjs`
 
-## Aset realistik
+## Dua gaya
+
+Gaya utama ialah **animasi** (`src/toon.js`: watak chibi, Si Gigi, langit kartun). Gaya realistik lama masih boleh dibina dengan `node build.mjs --real` dan hanya ditulis ke `dist/`.
+
+## Aset realistik (hanya untuk `--real`)
 
 Fail siap dalam `assets/` (3.8 MB) dan dibina semula hanya jika mahu tukar rupa:
 
