@@ -43,7 +43,7 @@ export class Gestures {
       if (this.lastSeen !== null && t - this.lastSeen > TUNE.lostAfter) { this.sliding = false; this.steps = []; this.f = null; }
       out.visible = this.lastSeen !== null && t - this.lastSeen <= TUNE.lostAfter;
       out.slide = this.sliding;
-      out.hint = 'Berdiri di depan kamera';
+      out.hint = lm && (lm[11].visibility ?? 1) > 0.5 && (lm[12].visibility ?? 1) > 0.5 ? 'Undur 2 hingga 3 meter, biar nampak seluruh badan' : 'Berdiri di depan kamera';
       this.handsSince = null;
       if (!this.base) this.samples = [];
       return out;

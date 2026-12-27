@@ -31,7 +31,7 @@ const nama = () => $('#nama').value.trim() || 'Adik';
 
 // ---------- Aliran ----------
 function menu() {
-  store.set('try', 0); token++; state = 'menu'; body = false; pose.closeCamera(video); awake(false); audio.music(true); audio.soft(true); audio.tempo(1); world.reset(); player.reset(); S = fresh(); lm = G = null;
+  store.set('try', 0); hintNow = ''; audio.camera(false); token++; state = 'menu'; body = false; pose.closeCamera(video); awake(false); audio.music(true); audio.soft(true); audio.tempo(1); world.reset(); player.reset(); S = fresh(); lm = G = null;
   $('#hud').hidden = $('#cam').hidden = true; show('menu');
 }
 function begin() { // 3-2-1
@@ -39,8 +39,8 @@ function begin() { // 3-2-1
   lives(); audio.init(); audio.music(true); audio.soft(true); audio.play('count'); $('#big').textContent = 3;
 }
 async function startBody() {
-  audio.init(); awake(true); body = true; aspect = 0; state = 'calib'; show('calib'); $('#hud').hidden = $('#cam').hidden = true; gest.reset(); G = null; lm = null;
-  const my = ++token, msg = $('#calMsg'); $('#calBar i').style.width = 0;
+  audio.camera(true); audio.init(); awake(true); body = true; revived = 0; errs = 0; aspect = 0; state = 'calib'; show('calib'); $('#hud').hidden = $('#cam').hidden = true; gest.reset(); G = null; lm = null;
+  hintNow = ''; const my = ++token, msg = $('#calMsg'); $('#calBar i').style.width = 0;
   let stage = 'kamera'; const pv = $('#calib canvas'); pv.getContext('2d').clearRect(0, 0, pv.width, pv.height);
   try {
     msg.textContent = 'Benarkan kamera'; say('Sedia', true); await pose.openCamera(video);
@@ -105,7 +105,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
   if (body) { awake(true); pose.openCamera(video).catch((e) => console.warn(e)); } // iOS mematikan kamera di latar belakang
 });
 for (const r of document.querySelectorAll('[name=m]')) { r.checked = r.value === mode; r.onchange = () => { mode = r.value; store.set('mode', mode); }; }
-$('#bBody').disabled = $('#bKeys').disabled = false; $('#bBody').onclick = startBody; $('#bKeys').onclick = () => { body = false; begin(); }; $('#bAgain').onclick = again; $('#bMenu').onclick = $('#bQuit').onclick = $('#bCancel').onclick = menu; $('#bPause').onclick = () => pause(); $('#bResume').onclick = resume;
+$('#bBody').disabled = $('#bKeys').disabled = false; $('#bBody').onclick = startBody; $('#bKeys').onclick = () => { body = false; audio.camera(false); begin(); }; $('#bAgain').onclick = again; $('#bMenu').onclick = $('#bQuit').onclick = $('#bCancel').onclick = menu; $('#bPause').onclick = () => pause(); $('#bResume').onclick = resume;
 $('#nama').value = store.get('n', ''); $('#nama').oninput = () => store.set('n', $('#nama').value);
 for (const r of document.querySelectorAll('[name=w]')) { r.checked = r.value === store.get('w', __CHAR__); r.onchange = () => { store.set('w', r.value); player.build(r.value); }; }
 if (lite) { $('#bBody').remove(); $('#bKeys').className = 'go'; $('#bKeys').textContent = 'Mula lari'; }
@@ -113,15 +113,30 @@ if (lite || matchMedia('(pointer:coarse)').matches) { if (!lite) $('#bKeys').tex
 else note('Jarak 2 hingga 3 meter dari kamera. Video tidak keluar dari komputer ini. Kekunci: anak panah, P jeda, M senyap.');
 
 // ---------- Badan ----------
-let aspect = 0, seen = false;
+let aspect = 0, seen = false, revived = 0, revivedAt = 0, reviving = false, errs = 0, rate = [0, 0, 0], hintNow = '';
+function bodyFail(t) { menu(); note(t); }
+// Gambar kamera beku: tutup dan buka semula kamera tanpa mengganggu permainan
+async function revive() {
+  if (reviving) return; reviving = true; if (performance.now() - revivedAt > 30000) revived = 0; revivedAt = performance.now(); const my = token;
+  try {
+    if (++revived > 4) return bodyFail(`Gambar kamera asyik beku. Tutup aplikasi lain yang guna kamera, muat semula halaman, kemudian cuba lagi. (Kod: beku-${video.readyState}${video.paused ? 'p' : ''})`);
+    pose.closeCamera(video); await pose.openCamera(video); if (my !== token && state === 'menu') pose.closeCamera(video);
+  } catch (e) { console.error(e); if (my === token) bodyFail(`Kamera terputus. Muat semula halaman dan cuba lagi. (Kod: buka-${e.name || 'ralat'})`); } finally { reviving = false; }
+}
 function readBody(now) {
   if (!body || !video.srcObject) return;
-  const r = pose.detect(video, now); if (r === undefined) return; lm = r; if (!seen) { seen = true; store.set('try', 0); }
+  if (!reviving && pose.frozen(video, now)) { revive(); return; }
+  if (state === 'calib' && hintNow) { // gambar bergerak lancar walaupun pengesan perlahan
+    pose.drawPreview($('#calib canvas'), video, lm);
+    if (now - rate[0] > 1000) { const s = (now - rate[0]) / 1000; text('#calDiag', rate[0] ? `Kamera ${Math.round((pose.stat.frames - rate[1]) / s)}/s, pengesan ${Math.round((pose.stat.det - rate[2]) / s)}/s, ${Math.round(pose.stat.ms)} ms` : ''); rate = [now, pose.stat.frames, pose.stat.det]; }
+  }
+  let r; try { r = pose.detect(video, now); if (r !== undefined) errs = 0; } catch (e) { console.error(e); if (++errs > 5) bodyFail(`Pengesan badan terhenti. Muat semula halaman dan cuba lagi. (Kod: kesan-${e.name || 'ralat'})`); return; }
+  if (r === undefined) return; lm = r; if (!seen) { seen = true; store.set('try', 0); }
   const as = video.videoWidth / video.videoHeight;
   if (aspect && Math.abs(as - aspect) > 0.05) { gest.reset(); pause('Skrin berpusing. Berdiri diam sekejap.'); } // ukur semula
   aspect = as; G = gest.feed(lm, now / 1000, as);
   if (state === 'calib') {
-    pose.drawPreview($('#calib canvas'), video, lm); $('#calMsg').textContent = G.hint || 'Sedia!'; $('#calBar i').style.width = G.progress * 100 + '%';
+    hintNow = G.hint || 'Sedia!'; $('#calMsg').textContent = hintNow; $('#calBar i').style.width = G.progress * 100 + '%';
     if (G.calibrated) begin(); else if (G.hint) say(G.hint); return;
   }
   pose.drawPreview($('#cam canvas'), video, lm); if (state === 'pause' && S.auto) text('#pMsg', G.hint || 'Sedia!'); $('#cam u i').style.width = Math.min(1, G.effort / 1.35) * 100 + '%'; text('#cam b', G.visible ? G.label || '…' : 'Tak nampak');

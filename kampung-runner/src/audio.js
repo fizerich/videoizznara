@@ -44,9 +44,9 @@ function graph(c) { // rantai bunyi + pemampat supaya kuat di pembesar suara tel
 const VOL = 1.1;
 // iPhone: bunyi web ikut suis senyap kecuali sesi ditanda "playback". Kaedah lama
 // ialah memainkan <audio> senyap berulang; kita guna kedua-duanya.
-let quiet;
+let quiet, cam = false;
 function unlock() {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* pelayar lama */ }
+  try { if (navigator.audioSession) navigator.audioSession.type = cam ? 'auto' : 'playback'; } catch { /* pelayar lama */ }
   if (!quiet) { const n = 8000, u = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((ch, i) => u.setUint8(o + i, ch.charCodeAt(0))); w(0, 'RIFF'); u.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); u.setUint32(16, 16, true); u.setUint16(20, 1, true); u.setUint16(22, 1, true); u.setUint32(24, 8000, true); u.setUint32(28, 8000, true); u.setUint16(32, 1, true); u.setUint16(34, 8, true); w(36, 'data'); u.setUint32(40, n, true); for (let i = 0; i < n; i++) u.setUint8(44 + i, 128);
     quiet = document.createElement('audio'); quiet.loop = true; quiet.setAttribute('playsinline', ''); quiet.src = URL.createObjectURL(new Blob([u.buffer], { type: 'audio/wav' })); }
   quiet.play().catch(() => {}); if (ac && ac.state !== 'running') ac.resume().catch(() => {});
@@ -63,6 +63,8 @@ export function say(t, force) {
 export const audio = {
   /** Mesti dipanggil dalam sentuhan/kekunci pengguna */
   init() { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; if (!ac) graph(new C()); unlock(); },
+  /** Semasa kamera hidup, biar iPhone urus sesi bunyi sendiri supaya gambar kamera tidak terganggu */
+  camera(on) { if (cam === on) return; cam = on; if (ac) unlock(); },
   /** Kamera, panggilan atau app lain boleh menggantung bunyi: cuba hidupkan semula */
   keep() { if (ac && ac.state !== 'running') ac.resume().catch(() => {}); },
   music(on) { if (!ac || !!timer === on) return; clearInterval(timer); timer = null; if (on) { next = ac.currentTime + 0.05; timer = setInterval(tick, 50); } },
