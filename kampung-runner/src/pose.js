@@ -25,11 +25,30 @@ async function load(cpu, onStep) {
   for (const k of ['mp-js', 'mp-wasm', 'mp-model']) delete raw[k];
   onStep(1);
 }
-export async function openCamera(video) {
-  if (video.srcObject?.active) { await video.play(); return; }
+const session = (t) => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch { /* pelayar lama */ } };
+let opening;
+/** iPhone kerap membatalkan play() apabila kamera dibuka semula, jadi tunggu gambar sebenar dan bukan janji play(). */
+export function openCamera(video) { return (opening ??= open(video).finally(() => { opening = null; })); }
+async function open(video) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera api'), { name: 'NotSupportedError' });
-  video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 }, facingMode: 'user' } });
-  await video.play();
+  const get = (v) => navigator.mediaDevices.getUserMedia({ audio: false, video: v });
+  for (let n = 0; ; n++) {
+    try {
+      if (!video.srcObject?.active) {
+        session('auto'); const want = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
+        video.srcObject = await get(n ? { facingMode: 'user' } : want).catch((e) => { if (e.name === 'OverconstrainedError') return get(true); throw e; });
+      }
+      video.muted = true; const t0 = performance.now(), from = video.currentTime; let t = -1e9;
+      while (!(video.videoWidth && video.readyState >= 2 && !video.paused)) {
+        const now = performance.now(); if (now - t0 > 6000) throw Object.assign(new Error('tiada gambar ' + video.readyState + ' ' + from), { name: 'CameraFrozenError' });
+        if (now - t > 800) { t = now; video.play().catch(() => {}); } await new Promise((r) => setTimeout(r, 80));
+      }
+      session('playback'); return;
+    } catch (e) {
+      if (n >= 2 || ['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(e.name)) { session('playback'); throw e; }
+      console.warn('cuba semula kamera', e.name); closeCamera(video); await new Promise((r) => setTimeout(r, 500));
+    }
+  }
 }
 export function closeCamera(video) { video.srcObject?.getTracks().forEach((t) => t.stop()); video.srcObject = null; }
 let lastFrame = -1, lastTs = 0;

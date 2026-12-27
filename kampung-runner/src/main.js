@@ -12,7 +12,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(theme.k
 // Jika cubaan badan yang lepas membuat halaman mati, mula semula dengan mod paling ringan
 if (store.get('try', 0)) { store.set('eco', 1); store.set('try', 0); }
 const eco = !!store.get('eco', 0), world = new World($('#gl'), eco), gest = new Gestures(), video = $('#v'), player = new Player(store.get('w', __CHAR__));
-world.scene.add(player.g);
+world.scene.add(player.g); world.hero = player;
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(1.35, 24, 16), new THREE.MeshLambertMaterial({ color: '#c9f4ff', emissive: '#3f8fa8', transparent: true, opacity: 0.36, depthWrite: false })); bubble.visible = false; world.scene.add(bubble);
 let mode = store.get('mode', 'finish'), tip = 0; const nextTip = () => theme.tips?.[tip++ % theme.tips.length];
 
@@ -41,14 +41,15 @@ function begin() { // 3-2-1
 async function startBody() {
   audio.init(); awake(true); body = true; aspect = 0; state = 'calib'; show('calib'); $('#hud').hidden = $('#cam').hidden = true; gest.reset(); G = null; lm = null;
   const my = ++token, msg = $('#calMsg'); $('#calBar i').style.width = 0;
+  let stage = 'kamera'; const pv = $('#calib canvas'); pv.getContext('2d').clearRect(0, 0, pv.width, pv.height);
   try {
     msg.textContent = 'Benarkan kamera'; say('Sedia', true); await pose.openCamera(video);
     if (my !== token) { if (state === 'menu') pose.closeCamera(video); return; }
-    msg.textContent = 'Memuatkan pengesan badan…'; await new Promise((r) => setTimeout(r, 60)); store.set('try', 1);
+    stage = 'pengesan'; msg.textContent = 'Memuatkan pengesan badan…'; await new Promise((r) => setTimeout(r, 60)); store.set('try', 1);
     await pose.loadModel(eco, (k) => { if (my === token) $('#calBar i').style.width = k * 100 + '%'; });
   } catch (e) {
     console.error(e); store.set('try', 0); if (my !== token) return; menu();
-    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', TimeoutError: 'Pengesan badan terlalu lambat dimuatkan. Tutup aplikasi dan tab lain, muat semula halaman, kemudian cuba lagi.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka pautan ini dalam Safari atau Chrome, bukan dalam aplikasi seperti Threads, WhatsApp atau Facebook.' }[e.name] || 'Pengesan badan gagal dimuatkan. Kemas kini pelayar atau telefon, kemudian cuba lagi.');
+    note({ NotAllowedError: 'Kamera disekat. Benarkan kamera untuk halaman ini dalam tetapan pelayar, kemudian cuba lagi.', NotFoundError: 'Tiada kamera dijumpai. Sambungkan webcam, kemudian cuba lagi.', NotReadableError: 'Kamera sedang digunakan oleh aplikasi lain. Tutup aplikasi itu dahulu.', TimeoutError: 'Pengesan badan terlalu lambat dimuatkan. Tutup aplikasi dan tab lain, muat semula halaman, kemudian cuba lagi.', CameraFrozenError: 'Kamera dibenarkan tetapi tiada gambar. Tutup aplikasi lain yang guna kamera, muat semula halaman, kemudian cuba lagi.', NotSupportedError: 'Pelayar ini tidak membenarkan kamera di sini. Buka pautan ini dalam Safari atau Chrome, bukan dalam aplikasi seperti Threads, WhatsApp atau Facebook.' }[e.name] || `Mod badan gagal dimulakan. Muat semula halaman dan cuba lagi. (Kod: ${stage}-${e.name || 'ralat'})`);
   }
 }
 const note = (t) => { $('#note').textContent = t; };
@@ -189,7 +190,7 @@ function step(dt) {
   world.update(dt, state !== 'menu', body);
   // kamera
   const c = world.camera, wide = c.aspect > 1.1, m = state === 'menu', k = S.t ? 1 - Math.exp(-dt * 5) : 1, sh = S.shake * 0.5;
-  const tx = m && wide ? -2.6 : player.x * 0.62, w = player.cheer, hu = player.human, ty = m ? 2.5 : w ? (hu ? 2.1 : 2.7) : hu ? 3.7 : 4.3, tz = m ? 5.4 : w ? (hu ? 5 : 6) : hu ? 6 : 6.8;
+  const tx = m && wide ? -2.6 : player.x * 0.62, w = player.cheer, hu = player.human || player.toon, ty = m ? 2.5 : w ? (hu ? 2.1 : 2.7) : hu ? 3.7 : 4.3, tz = m ? 5.4 : w ? (hu ? 5 : 6) : hu ? 6 : 6.8;
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k; cam.lx += ((m && wide ? -2.2 : m && theme.facing ? -1.1 : player.x * 0.5) - cam.lx) * k; cam.ly += ((m ? (wide ? 1.7 : theme.facing ? -1.7 : 0.4) : w ? 2.6 : 1.35) - cam.ly) * k;
   c.position.set(cam.x + (Math.random() - 0.5) * sh, cam.y + (Math.random() - 0.5) * sh, cam.z); c.lookAt(cam.lx, cam.ly, -7);
 }

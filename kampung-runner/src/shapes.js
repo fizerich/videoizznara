@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { CELL } from './real.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const ANIM = __STYLE__ === 'anim', hsl = {}; // gaya animasi: warna lebih cerah, daun jadi bentuk gebu
+const vivid = (c, s = 1.35, l = 1.12) => { if (!ANIM) return c; const o = new THREE.Color(c); o.getHSL(hsl); if (hsl.h > 0.17 && hsl.h < 0.32) hsl.h += 0.045; if (hsl.h > 0.9 && hsl.h < 0.99 && hsl.l > 0.17) return o.setHSL(hsl.h, Math.min(0.72, hsl.s), Math.min(0.95, 0.33 + hsl.l * 0.65)); return o.setHSL(hsl.h, Math.min(0.92, hsl.s * s), Math.min(0.97, hsl.l * l)); };
 let seed = 7;
 export const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 const R = (a, b) => a + rnd() * (b - a);
@@ -15,7 +17,7 @@ function P(g, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], o = {}) {
   g.deleteAttribute('uv');
   const pos = g.attributes.position, n = pos.count, col = new Float32Array(n * 3);
   g.computeBoundingBox();
-  const { min, max } = g.boundingBox, a = new THREE.Color(color), b = o.top ? new THREE.Color(o.top) : a, c = new THREE.Color();
+  const { min, max } = g.boundingBox, a = new THREE.Color(o.jit === 0 || color.isColor ? color : vivid(color)), b = o.top ? new THREE.Color(o.top.isColor ? o.top : vivid(o.top)) : a, c = new THREE.Color();
   const jit = o.jit ?? 0.07;
   for (let i = 0; i < n; i += 3) {
     const j = 1 + (rnd() - 0.5) * 2 * jit;
@@ -53,12 +55,14 @@ const leafGeo = (quads, cell, color, tip, nrm, wind = () => 1) => {
 const unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
 // Pelepah/daun panjang melengkung dari (0,0,0): dua belah berbentuk V
 const bigLeaf = (at, yaw, len, wide, lift, droop, cell, color, tip, seg = 6, fold = 0.35) => {
+  if (ANIM) return P(frond(len, wide * 0.42, droop, lift), vivid(color, 1.5, 1.35), at, [0, yaw, 0], undefined, { top: vivid(tip, 1.4, 1.1), jit: 0.05 });
   const q = [], ca = Math.cos(yaw), sa = Math.sin(yaw), pt = (i, s) => { const u = i / seg, r = u * len * (1 - 0.12 * u), y = lift * Math.sin(u * 2) - droop * u * u, h = s * wide / 2, dy = -Math.abs(s) * wide * fold * (0.4 + u); return [at[0] + r * ca - h * sa, at[1] + y + dy, at[2] - r * sa - h * ca, u, 0.5 + s / 2, u]; };
   for (let i = 0; i < seg; i++) for (const s of [1, -1]) q.push([pt(i, 0), pt(i + 1, 0), pt(i + 1, s), pt(i, s)]);
   return leafGeo(q, cell, color, tip, (p) => unit((p[0] - at[0]) * 0.35, 1.4, (p[2] - at[2]) * 0.35), (p) => p[3] * 1.6);
 };
 // Silara: kad ranting bertaburan atas bebola [x,y,z,r]
 const crown = (balls, n, size, color, tip) => {
+  if (ANIM) return balls.map(([x, y, z, r]) => P(new THREE.IcosahedronGeometry(1, 2), vivid(color, 1.25, 1.75), [x, y, z], [x, y, z], [r * 1.12, r, r * 1.12], { top: vivid(tip, 1.4, 1.12), smooth: true, jit: 0.02 }));
   const q = [], y0 = Math.min(...balls.map((b) => b[1] - b[3])), y1 = Math.max(...balls.map((b) => b[1] + b[3])), cx = balls.reduce((s, b) => s + b[0], 0) / balls.length, cz = balls.reduce((s, b) => s + b[2], 0) / balls.length;
   for (const [x, y, z, r, k = 1] of balls) for (let i = 0, m = Math.round(n * k); i < m; i++) {
     const h = 1 - 2 * (i + 0.5) / m, a = i * 2.39996 + x, s = Math.sqrt(1 - h * h), d = new THREE.Vector3(Math.cos(a) * s, h, Math.sin(a) * s), c = new THREE.Vector3(x, y, z).addScaledVector(d, r * R(0.55, 0.95));
@@ -68,7 +72,7 @@ const crown = (balls, n, size, color, tip) => {
   return leafGeo(q, 2, color, tip, (p) => unit(p[0] - cx, (p[1] - y0) * 0.9 - 0.1, p[2] - cz), () => 0.7);
 };
 // Rumpun rumput/padi: kad tegak [x,z,tinggi,lebar]
-const tufts = (list, color, tip) => leafGeo(list.map(([x, z, h, w, a = R(0, 3.14), l = 0.18]) => { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, lx = -Math.sin(a) * h * R(-l, l), lz = Math.cos(a) * h * R(-l, l); return [[x - c, 0, z - s, 0, 0], [x + c, 0, z + s, 1, 0], [x + c + lx, h, z + s + lz, 1, 1], [x - c + lx, h, z - s + lz, 0, 1]]; }), 3, color, tip, () => [0, 1, 0], (p) => p[4]);
+const tufts = (list, color, tip) => ANIM ? P(quad(list.flatMap(([x, z, h, w]) => [-0.36, -0.12, 0.12, 0.36].map((k) => { const X = x + k * w, Z = z + R(-0.12, 0.12), l = k * 0.5 * h; return [[X - w * 0.1, 0, Z], [X + w * 0.1, 0, Z], [X + l, h * R(0.75, 1), Z], [X + l, h * 0.75, Z]]; }))), vivid(color, 1.4, 1.3), undefined, undefined, undefined, { top: vivid(tip, 1.4, 1.1), jit: 0.05 }) : leafGeo(list.map(([x, z, h, w, a = R(0, 3.14), l = 0.18]) => { const c = Math.cos(a) * w / 2, s = Math.sin(a) * w / 2, lx = -Math.sin(a) * h * R(-l, l), lz = Math.cos(a) * h * R(-l, l); return [[x - c, 0, z - s, 0, 0], [x + c, 0, z + s, 1, 0], [x + c + lx, h, z + s + lz, 1, 1], [x - c + lx, h, z - s + lz, 0, 1]]; }), 3, color, tip, () => [0, 1, 0], (p) => p[4]);
 // Badan organik: kapsul [ax,ay,az,ar, bx,by,bz,br, warna] dicantum licin (medan jarak + surface nets)
 function blob(caps, res, k = 0.12) {
   const C = caps.map((c) => ({ a: c.slice(0, 3), b: c.slice(4, 7), r: c[3], s: c[7], col: new THREE.Color(c[8]) })), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const c of C) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], c.a[i] - c.r, c.b[i] - c.s); hi[i] = Math.max(hi[i], c.a[i] + c.r, c.b[i] + c.s); }

@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { rnd, R } from './shapes.js';
 import { theme } from 'theme';
 import { Sky, solidMaterial, leafMaterial, loadDetail, uTime } from './real.js';
+import { ToonSky, toonMaterial, blobShadow } from './toon.js';
 import { finishProps, LINE_GAP } from './finish.js';
 
 export const LANE = 2.4, PHONE = matchMedia('(pointer:coarse)').matches, VIEW = PHONE ? 125 : 170;
-const { BIOMES, OBST } = theme;
+const ANIM = __STYLE__ === 'anim', { OBST } = theme, BIOMES = ANIM && theme.anime ? theme.BIOMES.map((b, i) => ({ ...b, ...theme.anime[i] })) : theme.BIOMES;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
 // Lengkungkan dunia ke bawah di ufuk (kamera sahaja, bukan peta bayang)
@@ -25,7 +26,8 @@ export class World {
     s.castShadow = true; s.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches ? 1024 : 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.04;
     Object.assign(s.shadow.camera, { left: -26, right: 26, top: 34, bottom: -26, near: 1, far: 90 }); this.scene.add(s, s.target);
 
-    this.mat = solidMaterial(); this.leaf = leafMaterial();
+    this.mat = ANIM ? toonMaterial() : solidMaterial(); if (!ANIM) this.leaf = leafMaterial();
+    if (ANIM) { r.shadowMap.enabled = false; r.toneMapping = THREE.NoToneMapping; this.scene.environmentIntensity = 0; this.hemi.color.set('#fff6f0'); this.hemi.groundColor.set('#d9b8d0'); this.hemi.intensity = 1.5; s.intensity = 2; s.castShadow = false; this.blob = blobShadow(140); this.scene.add(this.blob); }
     this.flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); // padi: warna rata, tiada muka gelap
     this.pool = {};
     for (const [n, [geo, max, sh, mat]] of Object.entries({ ...theme.makeProps(), ...finishProps(theme.finish) })) {
@@ -39,7 +41,7 @@ export class World {
   }
 
   sky() {
-    this.skyM = new Sky(this.renderer, this.scene, theme.sky); this.ready = Promise.all([loadDetail(), this.skyM.load()]);
+    this.skyM = ANIM ? new ToonSky(this.scene) : new Sky(this.renderer, this.scene, theme.sky); this.ready = ANIM ? Promise.resolve() : Promise.all([loadDetail(), this.skyM.load()]);
     this.hillMat = new THREE.MeshBasicMaterial({ fog: false }); this.hillFar = new THREE.MeshBasicMaterial({ fog: false });
     const ridge = (side, z, h, m) => {
       const sh = new THREE.Shape(); sh.moveTo(0, -60);
@@ -137,8 +139,9 @@ export class World {
     if (spawnRows) while (this.nextRow < this.dist + 110) this.row(body);
     this.palette(dt);
     const m = _m, q = _q, e = _e, p = _p, s = _s, cut = this.dist - 14;
+    let bc = 0; const bl = this.blob;
     for (const n in this.pool) {
-      const po = this.pool[n]; po.items = po.items.filter((i) => !i.dead && i.d > cut);
+      const sb = bl && BLOB[n]; const po = this.pool[n]; po.items = po.items.filter((i) => !i.dead && i.d > cut);
       let c = 0, near = 0;
       for (const i of po.items) {
         if (c >= po.max) break;
@@ -150,9 +153,11 @@ export class World {
         const an = theme.anim?.[n]; if (an) { const o = an(T, i); rx += o.rx || 0; ry += o.ry || 0; rz += o.rz || 0; y += o.y || 0; }
         e.set(rx, ry, rz);
         m.compose(p.set(i.x, y, this.dist - i.d), q.setFromEuler(e), s.setScalar(i.s)); po.m.setMatrixAt(c++, m); if (i.d - this.dist < 42) near = c;
+        if (sb && bc < 139 && i.d - this.dist < 60) { m.compose(p.set(i.x, Math.max(0.03, i.y + 0.03), this.dist - i.d), q.identity(), s.set(sb[0] * i.s, 1, sb[1] * i.s)); bl.setMatrixAt(bc++, m); s.setScalar(1); }
       }
       po.m.count = c; po.m.userData.near = near; if (c) po.m.instanceMatrix.needsUpdate = true;
     }
+    if (bl) { const P = this.hero; if (P) { const k = 0.42 / (1 + P.y * 0.5); m.compose(p.set(P.x, 0.035, 0), q.identity(), s.set(k, 1, k)); bl.setMatrixAt(bc++, m); } bl.count = bc; bl.instanceMatrix.needsUpdate = true; }
     this.obstacles = this.obstacles.filter((o) => !o.dead && o.d > cut); this.pickups = this.pickups.filter((o) => !o.dead && o.d > cut);
     this.parts = this.parts.filter((k) => (k.t += dt) < k.life);
     for (const k of this.parts) {
@@ -169,4 +174,6 @@ export class World {
   lowerQuality() { if (this.quality > 0.7) { this.quality *= 0.8; this.renderer.setPixelRatio(this.quality); return true; } if (this.sun.castShadow) { this.sun.castShadow = false; return true; } return false; }
   render() { this.renderer.render(this.scene, this.camera); }
 }
+// Bayang bulat ringkas (gaya animasi): [lebar, dalam]
+const BLOB = { palm: [1.1, 1.1], tree: [1.8, 1.8], banana: [1, 1], bushA: [1, 0.7], bushB: [1, 0.7], buffalo: [0.8, 1.7], cart: [1.1, 1.3], log: [1.15, 0.5], baskets: [1.2, 0.6], ampaian: [1.1, 0.25], net: [1.1, 0.25], beachball: [0.8, 0.8], sandcastle: [1.1, 0.6], houseA: [4, 3.6], houseB: [4, 3.6], houseC: [4, 3.6], chicken: [0.25, 0.35], coin: [0.35, 0.2], choc: [1.2, 0.6], sweets: [1.1, 0.5], gummies: [1.1, 0.4], arch: [1.15, 0.25], germA: [0.8, 0.8], germB: [0.8, 0.8], soda: [0.8, 0.8], donut: [0.9, 0.5], lamp: [0.3, 0.3], cane: [0.4, 0.25], lollyA: [0.6, 0.4], lollyB: [0.6, 0.4], lollyC: [0.6, 0.4], cupA: [1, 1], cupB: [1, 1], bench: [0.5, 1.1], parasol: [1.3, 1.3], stall: [1.8, 1.4] };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();

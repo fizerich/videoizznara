@@ -17,10 +17,10 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 const PAGES = {};
 for (const id of process.env.ONLY?.split(',') || ['kampung', 'gigi']) PAGES[id] = (await import(`./src/themes/${id}.page.js`)).default;
 
-async function make(id, out, { lite = false, test = false } = {}) {
+async function make(id, out, { lite = false, test = false, style = 'real' } = {}) {
   const pg = PAGES[id];
-  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', loader: { '.png': 'dataurl', '.webp': 'dataurl', '.glb': 'binary' },
-    define: { __LITE__: String(lite), __TEST__: String(test), __CHAR__: JSON.stringify(pg.chars[0][0]) }, alias: { pose: lite ? './src/pose-lite.js' : './src/pose.js', theme: `./src/themes/${id}.js` } });
+  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', loader: { '.png': 'dataurl', '.webp': style === 'anim' ? 'empty' : 'dataurl', '.glb': style === 'anim' ? 'empty' : 'binary' },
+    define: { __LITE__: String(lite), __TEST__: String(test), __STYLE__: JSON.stringify(style), __CHAR__: JSON.stringify(pg.chars[0][0]) }, alias: { pose: lite ? './src/pose-lite.js' : './src/pose.js', theme: `./src/themes/${id}.js` } });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const data = lite ? '' : pack('mp-js', W + '.js') + pack('mp-wasm', W + '.wasm') + pack('mp-model', MODEL);
   const chars = pg.chars.map(([v, n], i) => `<label><input type="radio" name="w" id="w-${v}" value="${v}"${i ? '' : ' checked'}><span>${n}</span></label>`).join('');
@@ -29,11 +29,12 @@ async function make(id, out, { lite = false, test = false } = {}) {
   html = html.replace('<!--CSP-->', () => (lite ? '' : CSP)).replace('/*CSS*/', () => font(600) + font(800) + rd('src/style.css', 'utf8') + pg.css).replace('<!--DATA-->', () => data).replace('/*JS*/', () => js);
   wr(out, html); console.log(out, (html.length / 1048576).toFixed(1) + ' MB');
 }
-const test = process.argv.includes('--test');
+const test = process.argv.includes('--test'), anim = process.argv.includes('--anim');
 await Promise.all(Object.keys(PAGES).map(async (id) => {
   const n = PAGES[id].id;
+  if (anim) { await make(id, `dist/test-${id}.html`, { test: true, style: 'anim' }); await make(id, `dist/${n}-anim.html`, { style: 'anim' }); mkdirSync(`../docs/pratonton-${n}`, { recursive: true }); wr(`../docs/pratonton-${n}/index.html`, rd(`dist/${n}-anim.html`)); return make(id, `dist/${n}-anim-lite.html`, { style: 'anim', lite: true }); }
   if (test) return make(id, `dist/test-${id}.html`, { test: true });
   await make(id, `dist/${n}.html`); await make(id, `dist/${n}-lite.html`, { lite: true });
   mkdirSync(`../docs/${n}`, { recursive: true }); wr(`../docs/${n}/index.html`, rd(`dist/${n}.html`)); // GitHub Pages
 }));
-if (!test) wr('../docs/.nojekyll', '');
+if (!test && !anim) wr('../docs/.nojekyll', '');

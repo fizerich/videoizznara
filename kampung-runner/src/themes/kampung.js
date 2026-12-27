@@ -60,7 +60,8 @@ function scenery(w, d, b) {
   }
 
 export const theme = {
-  key: 'lk-', BIOMES, OBST, makeProps, scenery, shirt: '#1f63d6', people: { awang, melur }, sky: [{ url: sky0, floor: '#6b6a45' }, { url: sky1, floor: '#6f7048' }, { url: sky2, floor: '#6f6a60' }],
+  key: 'lk-', BIOMES, OBST, makeProps, scenery, shirt: '#1f63d6', people: { awang, melur },
+  anime: [{ top: '#3fa4f5', mid: '#d3f3ff', fog: '#cdeefb', sun: '#fff4dc', hill: '#6cc08a' }, { top: '#4fb0ff', mid: '#fff1c9', fog: '#fdf0cc', sun: '#ffedbb', hill: '#8cc79a' }, { top: '#5a8cf0', mid: '#ffd6b8', fog: '#ffdcc4', sun: '#ffe0bd', hill: '#a79ad6' }], sky: [{ url: sky0, floor: '#6b6a45' }, { url: sky1, floor: '#6f7048' }, { url: sky2, floor: '#6f6a60' }],
   tweak: { boatA: { s: 0.62, y: -0.05 } },
   anim: { palm: (T, i) => ({ rz: Math.sin(T * 0.9 + i.d) * 0.018 }), beachball: (T) => ({ ry: T * 1.5 }) },
   life: '<svg viewBox="0 0 24 22"><path fill="#ff3b4e" stroke="#fff" stroke-width="1.6" d="M12 20.5C5 15.5 1.5 11.600 1.500 7.300 1.500 4 4 1.700 6.900 1.700c2.100 0 4 1.100 5.100 3 1.100-1.900 3-3 5.100-3 2.900 0 5.400 2.300 5.400 5.600 0 4.300-3.500 8.200-10.500 13.200z"/></svg>',

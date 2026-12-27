@@ -49,7 +49,8 @@ function scenery(w, d, b, last) {
   }
 }
 export const theme = {
-  key: 'lg-', BIOMES, OBST, makeProps, scenery, shirt: '#7d1234', hemi: ['#ffffff', '#e8c9cf', 1.2], people: { awang, melur }, sky: [null, { url: sky0, tint: '#ffeaf2', floor: '#e8b9c8' }, { url: sky0, floor: '#7d7a6a' }], facing: true, spark: 'spark',
+  key: 'lg-', BIOMES, OBST, makeProps, scenery, shirt: '#7d1234', hemi: ['#ffffff', '#e8c9cf', 1.2], people: { awang, melur },
+  anime: [{ top: '#ff8fb0', mid: '#ffe6e6', fog: '#ffd9de', sun: '#fff4ea', hill: '#ff9db4' }, { top: '#58c1f5', mid: '#ffe4f2', fog: '#ffe3f0', sun: '#fff4de', hill: '#f7a8d0' }, { top: '#3fa4f5', mid: '#d9f4ff', fog: '#d6f1fb', sun: '#fff6e0', hill: '#7fce95' }], sky: [null, { url: sky0, tint: '#ffeaf2', floor: '#e8b9c8' }, { url: sky0, floor: '#7d7a6a' }], facing: true, spark: 'spark',
   tweak: { donut: { y: 1.02 } },
   anim: { donut: (T) => ({ rz: T * 1.6 }), germA: (T, i) => ({ y: Math.abs(Math.sin(T * 4 + i.d)) * 0.22, rz: Math.sin(T * 4 + i.d) * 0.1 }), germB: (T, i) => ({ y: Math.abs(Math.sin(T * 4.6 + i.d)) * 0.22, rz: Math.sin(T * 4.6 + i.d) * 0.1 }) },
   life: '<svg viewBox="0 0 24 24"><path fill="#fff" stroke="#7d1234" stroke-width="1.5" stroke-linejoin="round" d="M12 4.300C10 3 8.300 2.200 6.500 2.200 3.700 2.200 2 4.400 2 7.300c0 2.500 1 4 1.600 6.200.6 2.600.7 8.300 3.100 8.300 2.300 0 1.900-6.200 5.300-6.200s3 6.200 5.300 6.200c2.400 0 2.500-5.700 3.100-8.300C21 11.300 22 9.800 22 7.300c0-2.900-1.700-5.100-4.500-5.100-1.800 0-3.500.8-5.500 2.100z"/></svg>',
