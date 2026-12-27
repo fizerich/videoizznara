@@ -1,11 +1,16 @@
 import { rnd, R } from '../shapes.js';
 import { makeProps } from './kampung-props.js';
+import awang from '../../assets/awang-kampung.glb';
+import melur from '../../assets/melur.glb';
+import sky0 from '../../assets/sky0.webp';
+import sky1 from '../../assets/sky1.webp';
+import sky2 from '../../assets/sky2.webp';
 
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const BIOMES = [
-  { name: 'Kampung', top: '#2f8fe0', mid: '#d8f1ff', fog: '#cfeaf5', sun: '#fff1d0', hill: '#6fae8d', sunI: 2.5 },
-  { name: 'Sawah padi', top: '#3f86d8', mid: '#ffe9b8', fog: '#fbe6bd', sun: '#ffd98f', hill: '#7f9fae', sunI: 2.7 },
-  { name: 'Pantai', top: '#5a6fd0', mid: '#ffc9a3', fog: '#ffd2b0', sun: '#ffc48a', hill: '#8f86b5', sunI: 2.5, seaLeft: true },
+  { name: 'Kampung', top: '#4a7fc4', mid: '#dfeaf2', fog: '#cfdde6', sun: '#fff0d8', hill: '#4d6b4c' },
+  { name: 'Sawah padi', top: '#5b87b4', mid: '#e4ead9', fog: '#d9dfd2', sun: '#ffe6bf', hill: '#506a5e' },
+  { name: 'Pantai', top: '#3e5f92', mid: '#e8cfae', fog: '#c9b9a8', sun: '#ffcf9a', hill: '#4b5468', seaLeft: true },
 ];
 const OBST = [
   { low: ['log', 'baskets'], high: ['ampaian'], block: ['buffalo', 'cart'] },
@@ -15,7 +20,8 @@ const OBST = [
 
 
 function scenery(w, d, b) {
-  const c = d + 10;
+  const c = d + 10; const G = b === 0 ? [[3.9, 8], 12] : b === 1 ? [[3.8, 4.6], 9] : [[4.2, 9], 5];
+  for (let i = 0; i < G[1]; i++) { const s = b === 2 ? 1 : i % 2 ? 1 : -1; w.put('grass', s * R(...G[0]), d + R(0, 20), { ry: R(0, 6), s: R(0.6, 1.15), y: b === 1 ? -0.15 : -0.03 }); }
   const side = (f) => { for (const s of [-1, 1]) f(s); };
   if (b === 0) {
     side((s) => {
@@ -54,7 +60,7 @@ function scenery(w, d, b) {
   }
 
 export const theme = {
-  key: 'lk-', BIOMES, OBST, makeProps, scenery, shirt: '#1f63d6',
+  key: 'lk-', BIOMES, OBST, makeProps, scenery, shirt: '#1f63d6', people: { awang, melur }, sky: [{ url: sky0, floor: '#6b6a45' }, { url: sky1, floor: '#6f7048' }, { url: sky2, floor: '#6f6a60' }],
   tweak: { boatA: { s: 0.62, y: -0.05 } },
   anim: { palm: (T, i) => ({ rz: Math.sin(T * 0.9 + i.d) * 0.018 }), beachball: (T) => ({ ry: T * 1.5 }) },
   life: '<svg viewBox="0 0 24 22"><path fill="#ff3b4e" stroke="#fff" stroke-width="1.6" d="M12 20.5C5 15.5 1.5 11.600 1.500 7.300 1.500 4 4 1.700 6.900 1.700c2.100 0 4 1.100 5.100 3 1.100-1.900 3-3 5.100-3 2.900 0 5.400 2.300 5.400 5.600 0 4.300-3.500 8.200-10.500 13.200z"/></svg>',

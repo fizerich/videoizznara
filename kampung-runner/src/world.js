@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rnd, R } from './shapes.js';
 import { theme } from 'theme';
+import { Sky, solidMaterial, leafMaterial, loadDetail, uTime } from './real.js';
 import { finishProps, LINE_GAP } from './finish.js';
 
 export const LANE = 2.4, VIEW = 170;
@@ -16,19 +17,21 @@ export class World {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.quality = Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.4 : 1.75); r.setPixelRatio(this.quality);
-    this.scene = new THREE.Scene(); this.scene.fog = new THREE.Fog('#fff', 45, VIEW - 15);
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure || 1;
+    this.scene = new THREE.Scene(); this.scene.environmentIntensity = 0.55; this.scene.fog = new THREE.Fog('#fff', 45, VIEW - 15);
     this.camera = new THREE.PerspectiveCamera(58, 1, 0.1, 600);
-    this.hemi = new THREE.HemisphereLight(...(theme.hemi || ['#e6f4ff', '#a98d5e', 1.75])); this.scene.add(this.hemi);
-    const s = this.sun = new THREE.DirectionalLight('#fff', 2.5); s.position.set(-16, 26, 10); s.target.position.set(0, 0, -12);
+    this.hemi = new THREE.HemisphereLight(...(theme.hemi || ['#dbe9ff', '#a08658', 0.9])); this.scene.add(this.hemi);
+    const s = this.sun = new THREE.DirectionalLight('#fff', theme.sunI || 3.6); s.position.set(-16, 26, 10); s.target.position.set(0, 0, -12);
     s.castShadow = true; s.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches ? 1024 : 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.04;
     Object.assign(s.shadow.camera, { left: -26, right: 26, top: 34, bottom: -26, near: 1, far: 90 }); this.scene.add(s, s.target);
 
-    this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    this.mat = solidMaterial(); this.leaf = leafMaterial();
     this.flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); // padi: warna rata, tiada muka gelap
     this.pool = {};
     for (const [n, [geo, max, sh, mat]] of Object.entries({ ...theme.makeProps(), ...finishProps(theme.finish) })) {
-      const m = new THREE.InstancedMesh(geo, mat === 'flat' ? this.flat : mat || this.mat, max);
+      const m = new THREE.InstancedMesh(geo, mat === 'flat' ? this.flat : mat || (geo.userData.mix ? [this.mat, this.leaf] : geo.userData.leaf ? this.leaf : this.mat), max);
       m.frustumCulled = false; m.count = 0; m.castShadow = !!sh; m.receiveShadow = n !== 'coin';
+      m.onBeforeShadow = () => { m.userData.c = m.count; m.count = Math.min(m.count, m.userData.near ?? m.count); }; m.onAfterShadow = () => { m.count = m.userData.c; }; // bayang untuk yang dekat sahaja
       this.pool[n] = { m, max, items: [] }; this.scene.add(m);
     }
     this.sky(); this.pal = null; this.parts = []; this.time = 0;
@@ -36,26 +39,14 @@ export class World {
   }
 
   sky() {
-    this.skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, sun: { value: new THREE.Color() } };
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU,
-      vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `varying vec3 v; uniform vec3 top, mid, sun; void main(){ vec3 d = normalize(v);
-        vec3 c = mix(mid, top, smoothstep(-0.02, 0.5, d.y)); float s = max(0.0, dot(d, normalize(vec3(-0.34, 0.22, -1.0))));
-        c += sun * (pow(s, 12.0) * 0.22 + pow(s, 90.0) * 0.35); c = mix(c, vec3(1.0,0.98,0.9), smoothstep(0.9986, 0.9990, s));
-        gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
-      }`.replace('; #include', ';\n#include') }));
-    sky.renderOrder = -2; this.scene.add(sky);
+    this.skyM = new Sky(this.renderer, this.scene, theme.sky); this.ready = Promise.all([loadDetail(), this.skyM.load()]);
     this.hillMat = new THREE.MeshBasicMaterial({ fog: false }); this.hillFar = new THREE.MeshBasicMaterial({ fog: false });
     const ridge = (side, z, h, m) => {
       const sh = new THREE.Shape(); sh.moveTo(0, -60);
-      for (let i = 0; i <= 26; i++) { const u = i / 26; sh.lineTo(u * 330, (0.35 + 0.65 * Math.min(1, u * 3)) * h * (0.55 + 0.28 * Math.sin(i * 0.9 + z) + 0.2 * Math.sin(i * 2.3 + z * 2))); }
+      for (let i = 0; i <= 220; i++) { const u = i / 220, k = u * 26; sh.lineTo(u * 330, (0.35 + 0.65 * Math.min(1, u * 3)) * h * (0.55 + 0.26 * Math.sin(k * 0.5 + z) + 0.14 * Math.sin(k * 1.3 + z * 2) + 0.05 * Math.sin(k * 3.7) + 0.018 * Math.sin(k * 11) + rnd() * 0.022)); }
       sh.lineTo(330, -60); const me = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); me.material.side = THREE.DoubleSide; me.scale.x = side; me.position.set(side * -6, 0, z); this.scene.add(me); return me;
     };
     this.hills = [ridge(-1, -300, 46, this.hillFar), ridge(1, -300, 46, this.hillFar), ridge(-1, -260, 27, this.hillMat), ridge(1, -260, 27, this.hillMat)];
-    this.clouds = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: '#fff', fog: false, transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 9; i++) { const c = new THREE.Group(); for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(R(7, 12), 12, 8), cm); b.position.set((k - 2) * 10, -Math.abs(k - 2) * 2.5, 0); b.scale.y = 0.55; c.add(b); } c.position.set(-240 + i * 60 + R(-15, 15), R(120, 200), -330); c.scale.setScalar(R(0.6, 1.1)); this.clouds.add(c); }
-    this.scene.add(this.clouds);
   }
 
   reset() {
@@ -134,21 +125,21 @@ export class World {
     const b = BIOMES[this.stageAt(Math.max(0, this.dist + 12)).biome], a = this.pal ? 1 - Math.exp(-dt * 1.2) : 1;
     this.pal ??= Object.fromEntries(['top', 'mid', 'fog', 'sun', 'hill'].map((k) => [k, new THREE.Color(b[k])]));
     for (const k in this.pal) this.pal[k].lerp(new THREE.Color(b[k]), a);
-    this.skyU.top.value.copy(this.pal.top); this.skyU.mid.value.copy(this.pal.mid); this.skyU.sun.value.copy(this.pal.sun);
-    this.scene.fog.color.copy(this.pal.fog); this.sun.color.copy(this.pal.sun); this.hillMat.color.copy(this.pal.hill); this.hillFar.color.copy(this.pal.hill).lerp(this.pal.mid, 0.5);
-    const sea = b.seaLeft ? -60 : -6; for (const i of [0, 2]) this.hills[i].position.y += ((i ? sea : sea + 8) - this.hills[i].position.y) * a;
-    this.hills[1].position.y = 2; this.hills[3].position.y = -6;
+    const bi = this.stageAt(Math.max(0, this.dist + 12)).biome, h = this.skyM.hor[bi]; this.skyM.set(bi, dt, this.pal); if (h) { this.fogH ??= h.clone(); this.pal.fog.copy(this.fogH.lerp(h, a)); } else this.fogH = this.pal.fog.clone();
+    this.scene.fog.color.copy(this.pal.fog); this.sun.color.copy(this.pal.sun); this.hillMat.color.copy(this.pal.hill); this.hillMat.color.lerp(this.pal.fog, 0.45); this.hillFar.color.copy(this.pal.hill).lerp(this.pal.fog, 0.72);
+    const sea = b.seaLeft ? -20 : 46; for (const i of [0, 2]) this.hills[i].position.y += ((i ? sea : sea + 8) - this.hills[i].position.y) * a;
+    this.hills[1].position.y = 54; this.hills[3].position.y = 40;
   }
 
   update(dt, spawnRows, body) {
-    this.time += dt; const T = this.time;
+    this.time += dt; uTime.value = this.time; const T = this.time;
     while (this.nextGround < this.dist + VIEW) { this.ground(this.nextGround); this.nextGround += 20; }
     if (spawnRows) while (this.nextRow < this.dist + 110) this.row(body);
-    this.palette(dt); this.clouds.position.x = Math.sin(T * 0.01) * 60;
+    this.palette(dt);
     const m = _m, q = _q, e = _e, p = _p, s = _s, cut = this.dist - 14;
     for (const n in this.pool) {
       const po = this.pool[n]; po.items = po.items.filter((i) => !i.dead && i.d > cut);
-      let c = 0;
+      let c = 0, near = 0;
       for (const i of po.items) {
         if (c >= po.max) break;
         let y = i.y, ry = i.ry, rx = 0, rz = 0;
@@ -158,9 +149,9 @@ export class World {
         else if (i.sway !== undefined) { rz = Math.sin(T * 1.1 + i.sway) * 0.25; y += Math.sin(T * 0.7 + i.sway) * 0.8; }
         const an = theme.anim?.[n]; if (an) { const o = an(T, i); rx += o.rx || 0; ry += o.ry || 0; rz += o.rz || 0; y += o.y || 0; }
         e.set(rx, ry, rz);
-        m.compose(p.set(i.x, y, this.dist - i.d), q.setFromEuler(e), s.setScalar(i.s)); po.m.setMatrixAt(c++, m);
+        m.compose(p.set(i.x, y, this.dist - i.d), q.setFromEuler(e), s.setScalar(i.s)); po.m.setMatrixAt(c++, m); if (i.d - this.dist < 42) near = c;
       }
-      po.m.count = c; if (c) po.m.instanceMatrix.needsUpdate = true;
+      po.m.count = c; po.m.userData.near = near; if (c) po.m.instanceMatrix.needsUpdate = true;
     }
     this.obstacles = this.obstacles.filter((o) => !o.dead && o.d > cut); this.pickups = this.pickups.filter((o) => !o.dead && o.d > cut);
     this.parts = this.parts.filter((k) => (k.t += dt) < k.life);

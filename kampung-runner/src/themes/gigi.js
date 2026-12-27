@@ -1,12 +1,15 @@
 // Lari Gigi: versi klinik. Kandungan pendidikan sahaja, tiada dakwaan rawatan.
 import { rnd, R } from '../shapes.js';
 import { makeProps } from './gigi-props.js';
+import awang from '../../assets/awang-gigi.glb';
+import melur from '../../assets/melur.glb';
+import sky0 from '../../assets/sky0.webp';
 
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const BIOMES = [
-  { name: 'Dalam mulut', top: '#e88aa4', mid: '#fff0f0', fog: '#ffdfe3', sun: '#fff0e2', hill: '#ee9fb0' },
+  { name: 'Dalam mulut', top: '#b9506a', mid: '#f3c3c8', fog: '#eab4bb', sun: '#fff0e2', hill: '#c9687c' },
   { name: 'Dunia gula-gula', top: '#54b4e8', mid: '#ffe6f2', fog: '#ffe1ee', sun: '#fff0d0', hill: '#f7a8c6' },
-  { name: 'Pekan senyum', top: '#2f93e0', mid: '#e2f6ff', fog: '#dcf1f8', sun: '#fff3d6', hill: '#8cc9a4' },
+  { name: 'Pekan senyum', top: '#2f93e0', mid: '#e2f6ff', fog: '#dcf1f8', sun: '#fff3d6', hill: '#4d6b4c' },
 ];
 const OBST = [
   { low: ['choc', 'sweets', 'gummies'], high: ['arch'], block: ['germA', 'germB'] },
@@ -39,13 +42,14 @@ function scenery(w, d, b, last) {
       if (m === 0) { w.put('clinic', s * 13, c, o); w.put('sign', s * 13, c, o); }
       else for (const z of [-5, 3.5]) w.put(pick(['shopA', 'shopB', 'shopC']), s * 12, c + z, o);
       w.put('lamp', s * 4.4, d + 2, {}); w.put('hedge', s * 7.4, d + 0.4, {}); if (m % 2) w.put('bench', s * 6.3, d + 8, { ry: s > 0 ? 0 : Math.PI });
+      for (let i = 0; i < 4; i++) w.put('grass', s * R(7.2, 9.5), d + R(0, 20), { ry: R(0, 6), s: R(0.6, 1.1) });
       w.put('tree', s * 7.6, d + 18.6, { s: R(0.9, 1.15), ry: R(0, 6) });
       for (let i = 0; i < 3; i++) w.put('tree', s * R(19, 45), d + R(0, 20), { ry: R(0, 6), s: R(1.2, 2) });
     });
   }
 }
 export const theme = {
-  key: 'lg-', BIOMES, OBST, makeProps, scenery, shirt: '#7d1234', hemi: ['#ffffff', '#e8c9cf', 2.35], facing: true, spark: 'spark',
+  key: 'lg-', BIOMES, OBST, makeProps, scenery, shirt: '#7d1234', hemi: ['#ffffff', '#e8c9cf', 1.2], people: { awang, melur }, sky: [null, { url: sky0, tint: '#ffeaf2', floor: '#e8b9c8' }, { url: sky0, floor: '#7d7a6a' }], facing: true, spark: 'spark',
   tweak: { donut: { y: 1.02 } },
   anim: { donut: (T) => ({ rz: T * 1.6 }), germA: (T, i) => ({ y: Math.abs(Math.sin(T * 4 + i.d)) * 0.22, rz: Math.sin(T * 4 + i.d) * 0.1 }), germB: (T, i) => ({ y: Math.abs(Math.sin(T * 4.6 + i.d)) * 0.22, rz: Math.sin(T * 4.6 + i.d) * 0.1 }) },
   life: '<svg viewBox="0 0 24 24"><path fill="#fff" stroke="#7d1234" stroke-width="1.5" stroke-linejoin="round" d="M12 4.300C10 3 8.300 2.200 6.500 2.200 3.700 2.200 2 4.400 2 7.300c0 2.500 1 4 1.600 6.200.6 2.600.7 8.300 3.100 8.300 2.300 0 1.900-6.200 5.300-6.200s3 6.200 5.300 6.200c2.400 0 2.500-5.700 3.100-8.300C21 11.300 22 9.800 22 7.300c0-2.900-1.700-5.100-4.500-5.100-1.800 0-3.500.8-5.500 2.100z"/></svg>',

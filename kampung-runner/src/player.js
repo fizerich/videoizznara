@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { P, M, box, ball, cyl, quad } from './shapes.js';
 import { theme } from 'theme';
+import { solidMaterial } from './real.js';
+import { Human } from './human.js';
 
-const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const mat = solidMaterial(); mat.roughness = 0.32;
 const N = { jit: 0.02 };
 const sball = (r, d) => { const g = ball(r, d); g.userData.smooth = true; return g; };
 const mesh = (parts, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(M(parts), mat); m.position.set(x, y, z); m.castShadow = true; return m; };
@@ -13,7 +15,8 @@ export class Player {
     this.x = 0; this.y = 0; this.vy = 0; this.lane = 0; this.phase = 0; this.sl = 0; this.slide = false; this.lean = 0;
   }
   build(kind) {
-    this.body.clear(); this.cape = null;
+    this.body.clear(); this.cape = null; this.human = null; this.kind = kind; this.body.scale.setScalar(1);
+    if (theme.people?.[kind]) { this.human = (this.cache ??= {})[kind] ??= new Human(theme.people[kind]); this.body.position.set(0, 0, 0); this.body.add(this.human.root); return; }
     const girl = kind === 'melur', skin = kind === 'gigi' ? '#ffffff' : '#b97a50', shirt = kind === 'gigi' ? '#ffffff' : girl ? '#ff5d8f' : theme.shirt, trim = '#ffffff', pants = kind === 'gigi' ? '#ffffff' : girl ? '#5b3fa8' : '#17306b';
     this.wide = 0; const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
     this.torso = new THREE.Group(); this.torso.position.y = 0.86;
@@ -60,6 +63,10 @@ export class Player {
     const s = this.sl, air = Math.min(1, this.y * 2), amp = Math.min(1, 0.25 + speed / 11), ph = this.phase, c = Math.sin(ph);
     this.g.position.set(this.x, this.y, 0); this.body.rotation.set(0, 0, this.lean);
     this.body.position.y = Math.abs(Math.cos(ph)) * 0.09 * amp * (1 - air) - s * 0.42;
+    if (this.human) { // model berangka: langkah kaki ikut laju sebenar
+      this.body.position.y = 0; this.amp = (this.amp ?? 0) + (Math.min(1, speed / 7.5) - (this.amp ?? 0)) * (1 - Math.exp(-dt * 8));
+      this.human.pose({ ph: this.phase * 0.82, amp: this.amp, air, slide: s, cheer: this.cheer, wave: this.waving, time: performance.now() / 1000 }); return landed;
+    }
     this.legs.forEach((l, i) => {
       const w = i ? -c : c, w2 = Math.cos(ph) * (i ? -1 : 1);
       l.rotation.x = (w * 1.0 * amp) * (1 - air) * (1 - s) + air * (i ? 1.3 : -0.5) + s * 1.55;

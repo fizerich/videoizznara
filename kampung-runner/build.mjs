@@ -15,11 +15,11 @@ const font = (w) => `@font-face{font-family:'Baloo 2';font-weight:${w};src:url(d
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src blob: mediastream:; connect-src blob: data:; form-action 'none'; base-uri 'none'">`;
 
 const PAGES = {};
-for (const id of ['kampung', 'gigi']) PAGES[id] = (await import(`./src/themes/${id}.page.js`)).default;
+for (const id of process.env.ONLY?.split(',') || ['kampung', 'gigi']) PAGES[id] = (await import(`./src/themes/${id}.page.js`)).default;
 
 async function make(id, out, { lite = false, test = false } = {}) {
   const pg = PAGES[id];
-  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', loader: { '.png': 'dataurl' },
+  const r = await build({ entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', minify: !test, legalComments: 'inline', loader: { '.png': 'dataurl', '.webp': 'dataurl', '.glb': 'binary' },
     define: { __LITE__: String(lite), __TEST__: String(test), __CHAR__: JSON.stringify(pg.chars[0][0]) }, alias: { pose: lite ? './src/pose-lite.js' : './src/pose.js', theme: `./src/themes/${id}.js` } });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const data = lite ? '' : pack('mp-js', W + '.js') + pack('mp-wasm', W + '.wasm') + pack('mp-model', MODEL);
