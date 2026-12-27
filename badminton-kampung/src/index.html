@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Badminton Kampung</title>
+<meta name="claude:search" content="A 3D cartoon badminton game set on a Malaysian village court. The player rallies against one of three computer opponents (easy, medium, hard), moving sideways and choosing clears, drops and smashes, first to 5, 11 or 21 points. Controls are touch, keyboard, or body movement in the camera version. Text in Malay. Companion to the Lari Kampung runner.">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Permainan Badminton Kampung"></canvas>
+<div id="hud" hidden>
+  <div id="board"><div class="pl" id="pl0"><span></span><b>0</b></div><div class="pl" id="pl1"><b>0</b><span></span></div></div>
+  <div id="rally"></div>
+  <div id="ban" role="status"><strong></strong><span></span></div>
+  <div id="hb"><button class="snd" id="hSnd">Bunyi</button><button id="bPause">Jeda</button></div>
+  <div id="pad"><button id="bLob">Lob</button><button id="bDrop">Drop</button><button id="bHit" class="go">Pukul</button></div>
+  <div id="big"></div>
+</div>
+<div id="cam" hidden><canvas width="320" height="240"></canvas><b></b><u><i></i></u></div>
+
+<main id="menu" class="scr">
+  <h1>Badminton <br>Kampung</h1>
+  <p id="lead">Rali, lob dan smash. Siapa cukup mata dulu, dia menang.</p>
+  <div class="row">
+    <label for="nama">Nama pemain<input id="nama" maxlength="10" autocomplete="off" placeholder="Adik"></label>
+    <fieldset><legend>Watak</legend><label><input type="radio" name="w" id="w-awang" value="awang" checked><span>Awang</span></label><label><input type="radio" name="w" id="w-melur" value="melur"><span>Melur</span></label></fieldset>
+    <fieldset><legend>Lawan</legend><label><input type="radio" name="l" id="l-mudah" value="mudah" checked><span id="n-mudah">Melur</span></label><label><input type="radio" name="l" id="l-biasa" value="biasa"><span>Bob</span></label><label><input type="radio" name="l" id="l-susah" value="susah"><span>Tok Wan</span></label></fieldset>
+    <fieldset><legend>Main sampai</legend><label><input type="radio" name="t" id="t-5" value="5"><span>5</span></label><label><input type="radio" name="t" id="t-11" value="11" checked><span>11</span></label><label><input type="radio" name="t" id="t-21" value="21"><span>21</span></label></fieldset>
+  </div>
+  <p id="foe"></p>
+  <div class="btns"><button id="bBody" class="go" disabled>Main guna badan</button><button id="bKeys" disabled>Main guna kekunci</button></div>
+  <button class="snd" id="mSnd">Bunyi</button>
+  <p id="note">Memuatkan permainan…</p>
+</main>
+
+<section id="calib" class="scr" hidden>
+  <div class="card"><canvas width="640" height="480"></canvas><div id="calMsg" role="status">Menyediakan kamera…</div><div id="calBar"><i></i></div><small id="calDiag"></small>
+  <ul><li><b>Langkah tepi</b> untuk gerak</li><li><b>Hayun tangan</b> untuk pukul</li><li><b>Hayun dari atas</b> untuk smash</li><li><b>Hayun dari bawah</b> untuk lob</li></ul>
+  <button id="bCancel">Batal</button></div>
+</section>
+
+<section id="over" class="scr" hidden>
+  <div class="card"><h2 id="oTitle"></h2><div id="stars" role="img"></div><div id="oScore"></div><p id="oInfo"></p>
+  <div id="stat"></div>
+  <div class="btns"><button id="bNext" class="go"></button><button id="bAgain" class="go">Main lagi</button><button id="bMenu">Menu</button></div><p id="oHint"></p></div>
+</section>
+
+<section id="pause" class="scr" hidden><div class="card"><h2 id="pTitle">Jeda</h2><p id="pMsg"></p><div class="btns"><button id="bResume" class="go">Sambung</button><button id="bQuit">Menu</button></div></div></section>
+<video id="v" playsinline muted></video>
+<!--DATA-->
+<script type="module">/*JS*/</script>
+</body>
+</html>

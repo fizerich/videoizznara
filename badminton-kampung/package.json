@@ -1,0 +1,16 @@
+{
+  "name": "badminton-kampung",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "^6.0.0",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
