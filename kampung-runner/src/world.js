@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rnd, R } from './shapes.js';
 import { theme } from 'theme';
+import { finishProps, LINE_GAP } from './finish.js';
 
 export const LANE = 2.4, VIEW = 170;
 const { BIOMES, OBST } = theme;
@@ -25,7 +26,7 @@ export class World {
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     this.flat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }); // padi: warna rata, tiada muka gelap
     this.pool = {};
-    for (const [n, [geo, max, sh, mat]] of Object.entries(theme.makeProps())) {
+    for (const [n, [geo, max, sh, mat]] of Object.entries({ ...theme.makeProps(), ...finishProps(theme.finish) })) {
       const m = new THREE.InstancedMesh(geo, mat === 'flat' ? this.flat : mat || this.mat, max);
       m.frustumCulled = false; m.count = 0; m.castShadow = !!sh; m.receiveShadow = n !== 'coin';
       this.pool[n] = { m, max, items: [] }; this.scene.add(m);
@@ -73,7 +74,9 @@ export class World {
     }
     return this.stages[i];
   }
-  stageAt(d) { let i = 0; while (this.stage(i).end <= d) i++; return this.stage(i); }
+  /** Jarak garisan penamat, atau Infinity dalam mod tanpa henti */
+  get goal() { return this.finish ? this.stage(2).end : Infinity; }
+  stageAt(d) { let i = 0; while (this.stage(i).end <= d && !(this.finish && i === 2)) i++; return this.stage(i); }
 
   put(type, x, d, o = {}) { const it = { type, x, y: 0, d, ry: 0, s: 1, ...o }; this.pool[type].items.push(it); return it; }
 
@@ -81,7 +84,9 @@ export class World {
     const st = this.stageAt(Math.max(0, d + 1));
     this.put('g' + st.biome, 0, d + 10);
     if (d === st.start && st.n) this.put('gate', 0, d);
-    theme.scenery(this, d, st.biome);
+    const last = d === this.goal;
+    if (last) { this.put('finish', 0, d + LINE_GAP); this.put('finishText', 0, d + LINE_GAP); }
+    theme.scenery(this, d, st.biome, last);
   }
 
   obstacle(kind, lane, d, b) {
@@ -93,6 +98,7 @@ export class World {
   coin(lane, d, y = 0.95) { this.pickups.push(this.put('coin', lane * LANE, d, { y, coin: 1 })); }
 
   row(body) { // sentiasa ada sekurang-kurangnya satu jalan selamat (this.path)
+    if (this.nextRow > this.goal - 14) { this.nextRow = Infinity; return; }
     const d = this.nextRow, st = this.stageAt(d), gap = st.speed * st.gap * (body ? 1.3 : 1);
     if (d < st.start + st.rest + 12) { // zon rehat: syiling sahaja
       if (d > st.start + 4) for (let i = 0; i < 5; i++) this.coin(0, d + i * 1.6);
@@ -121,6 +127,8 @@ export class World {
   }
 
   burst(type, x, y, n, v = 4) { for (let i = 0; i < n; i++) this.parts.push({ type, x, y, z: 0, vx: (Math.random() - 0.5) * v, vy: Math.random() * v, vz: (Math.random() - 0.3) * v, t: 0, life: 0.45 + Math.random() * 0.25 }); }
+
+  confetti(n) { for (let i = 0; i < n; i++) { const s = Math.random() < 0.5 ? -1 : 1; this.parts.push({ type: 'conf' + (i % 4), x: s * (3.5 + Math.random()), y: 0.5 + Math.random(), z: -3 + Math.random() * 3, vx: -s * (1 + Math.random() * 4), vy: 7 + Math.random() * 5, vz: Math.random() * 2 - 1, t: 0, life: 2.4 + Math.random(), g: 5.5, spin: 4 + Math.random() * 8 }); } }
 
   palette(dt) {
     const b = BIOMES[this.stageAt(Math.max(0, this.dist + 12)).biome], a = this.pal ? 1 - Math.exp(-dt * 1.2) : 1;
@@ -157,8 +165,9 @@ export class World {
     this.obstacles = this.obstacles.filter((o) => !o.dead && o.d > cut); this.pickups = this.pickups.filter((o) => !o.dead && o.d > cut);
     this.parts = this.parts.filter((k) => (k.t += dt) < k.life);
     for (const k of this.parts) {
-      k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt; k.vy -= 9 * dt; const po = this.pool[k.type];
-      if (po.m.count < po.max) { m.compose(p.set(k.x, k.y, k.z), q.identity(), s.setScalar(1 - k.t / k.life)); po.m.setMatrixAt(po.m.count++, m); po.m.instanceMatrix.needsUpdate = true; }
+      k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt; k.vy -= (k.g ?? 9) * dt; if (k.g) k.vy = Math.max(k.vy, -2.2); // konfeti melayang
+      const po = this.pool[k.type];
+      if (po.m.count < po.max) { if (k.spin) q.setFromEuler(e.set(k.t * k.spin, k.t * k.spin * 0.7, 0)); else q.identity(); m.compose(p.set(k.x, k.y, k.z), q, s.setScalar(k.spin ? Math.min(1, (k.life - k.t) * 3) : 1 - k.t / k.life)); po.m.setMatrixAt(po.m.count++, m); po.m.instanceMatrix.needsUpdate = true; }
     }
   }
 

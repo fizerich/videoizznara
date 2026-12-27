@@ -20,7 +20,7 @@ export class Player {
     this.torso.add(mesh([P(cap(0.25, 0.32), shirt, [0, 0.33, 0], undefined, [1.08, 1, 0.8], N), P(cyl(0.285, 0.29, 0.07, 12), trim, [0, 0.08, 0], undefined, [1, 1, 0.78], N),
       // nombor 10 di belakang
       P(box(0.06, 0.26, 0.03), trim, [-0.1, 0.4, 0.2], undefined, undefined, N), P(box(0.17, 0.26, 0.03), trim, [0.07, 0.4, 0.2], undefined, undefined, N), P(box(0.06, 0.15, 0.035), shirt, [0.07, 0.4, 0.2], undefined, undefined, N)]));
-    this.head = mesh([P(ball(0.29, 3), skin, [0, 0.2, 0], undefined, [1, 1.02, 0.96], N), [-0.1, 0.1].map((x) => P(ball(0.04, 1), '#221a18', [x, 0.2, -0.265], undefined, undefined, N)),
+    this.head = mesh([P(ball(0.29, 3), skin, [0, 0.2, 0], undefined, [1, 1.02, 0.96], N), [-0.1, 0.1].map((x) => P(ball(0.04, 1), '#221a18', [x, 0.2, -0.265], undefined, undefined, N)), P(new THREE.TorusGeometry(0.075, 0.016, 5, 8, Math.PI), '#6b1f1a', [0, 0.12, -0.275], [0, 0, Math.PI], undefined, N),
       ...(girl ? [P(ball(0.335, 3), '#ffd23e', [0, 0.22, 0.045], undefined, [1, 1.03, 0.98], N), P(ball(0.3, 2), '#ffd23e', [0, -0.08, 0.05], undefined, [1.05, 0.7, 0.95], N)]
         : [P(ball(0.31, 2), '#241a17', [0, 0.27, 0.05], undefined, [1.02, 0.92, 0.98], { jit: 0.12 }), [-0.29, 0.29].map((x) => P(ball(0.07, 1), skin, [x, 0.17, 0], undefined, undefined, N))])], 0, 0.76, 0);
     if (kind === 'gigi') this.tooth(); else this.torso.add(this.head);
@@ -68,7 +68,8 @@ export class Player {
     this.arms.forEach((a, i) => { a.rotation.x = (i ? c : -c) * 0.95 * amp * (1 - air) * (1 - s) + air * 2.3 + s * -0.7; a.f.rotation.x = 1.35 * (1 - s * 0.6) * (1 - air * 0.5); });
     this.torso.rotation.set(-0.13 * amp + s * 0.75, c * 0.1 * amp, 0); this.torso.position.y = 0.86; this.head.rotation.x = 0.08 - s * 0.5;
     if (this.cape) this.cape.rotation.x = -0.15 - Math.min(0.75, speed * 0.05) - air * 0.5 + Math.sin(ph * 2) * 0.05;
-    if (this.waving) { const a = this.arms[1]; a.rotation.set(0, 0, 2.55 + Math.sin(performance.now() / 160) * 0.35); a.f.rotation.x = 0; } else this.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.14; });
+    if (this.cheer) this.arms.forEach((a, i) => { a.rotation.set(0, 0, (i ? 1 : -1) * (2.5 + Math.sin(performance.now() / 110) * 0.25)); a.f.rotation.x = 0; });
+    else if (this.waving) { const a = this.arms[1]; a.rotation.set(0, 0, 2.55 + Math.sin(performance.now() / 160) * 0.35); a.f.rotation.x = 0; } else this.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * 0.14; });
     return landed;
   }
 }

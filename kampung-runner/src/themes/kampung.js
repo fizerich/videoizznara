@@ -58,5 +58,6 @@ export const theme = {
   tweak: { boatA: { s: 0.62, y: -0.05 } },
   anim: { palm: (T, i) => ({ rz: Math.sin(T * 0.9 + i.d) * 0.018 }), beachball: (T) => ({ ry: T * 1.5 }) },
   life: '<svg viewBox="0 0 24 22"><path fill="#ff3b4e" stroke="#fff" stroke-width="1.6" d="M12 20.5C5 15.5 1.5 11.600 1.500 7.300 1.500 4 4 1.700 6.900 1.700c2.100 0 4 1.100 5.100 3 1.100-1.900 3-3 5.100-3 2.900 0 5.400 2.300 5.400 5.600 0 4.300-3.500 8.200-10.500 13.200z"/></svg>',
+  finish: { main: '#d4342f', light: '#ffd23e', ink: '#8d1d1a' },
   heart: { type: 'ketupat', title: 'Ketupat!' }, unit: 'syiling', hit: 'Aduh!',
 };

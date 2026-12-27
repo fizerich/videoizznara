@@ -13,7 +13,7 @@ const OBST = [
   { low: ['choc', 'gummies', 'sweets'], high: ['arch'], block: ['donut', 'soda', 'germB'] },
   { low: ['sweets', 'choc'], high: ['arch'], block: ['soda', 'germA', 'germB', 'donut'] },
 ];
-function scenery(w, d, b) {
+function scenery(w, d, b, last) {
   const c = d + 10, k = d / 20, side = (f) => { for (const s of [-1, 1]) f(s); };
   if (b === 0) {
     side((s) => {
@@ -34,7 +34,8 @@ function scenery(w, d, b) {
     });
   } else {
     side((s) => {
-      const m = (k + (s > 0 ? 2 : 0)) % 4, o = { ry: -s * 1.571 };
+      const m = last ? 0 : (k + (s > 0 ? 2 : 0)) % 4, // penamat di depan klinik
+         o = { ry: -s * 1.571 };
       if (m === 0) { w.put('clinic', s * 13, c, o); w.put('sign', s * 13, c, o); }
       else for (const z of [-5, 3.5]) w.put(pick(['shopA', 'shopB', 'shopC']), s * 12, c + z, o);
       w.put('lamp', s * 4.4, d + 2, {}); w.put('hedge', s * 7.4, d + 0.4, {}); if (m % 2) w.put('bench', s * 6.3, d + 8, { ry: s > 0 ? 0 : Math.PI });
@@ -48,6 +49,7 @@ export const theme = {
   tweak: { donut: { y: 1.02 } },
   anim: { donut: (T) => ({ rz: T * 1.6 }), germA: (T, i) => ({ y: Math.abs(Math.sin(T * 4 + i.d)) * 0.22, rz: Math.sin(T * 4 + i.d) * 0.1 }), germB: (T, i) => ({ y: Math.abs(Math.sin(T * 4.6 + i.d)) * 0.22, rz: Math.sin(T * 4.6 + i.d) * 0.1 }) },
   life: '<svg viewBox="0 0 24 24"><path fill="#fff" stroke="#7d1234" stroke-width="1.5" stroke-linejoin="round" d="M12 4.300C10 3 8.300 2.200 6.500 2.200 3.700 2.200 2 4.400 2 7.300c0 2.500 1 4 1.600 6.200.6 2.600.7 8.300 3.100 8.300 2.300 0 1.900-6.200 5.300-6.200s3 6.200 5.300 6.200c2.400 0 2.500-5.700 3.100-8.300C21 11.300 22 9.800 22 7.300c0-2.900-1.700-5.100-4.500-5.100-1.800 0-3.500.8-5.500 2.100z"/></svg>',
+  finish: { main: '#7d1234', light: '#ffffff', ink: '#7d1234' },
   heart: { type: 'apple', title: 'Epal!' }, power: { type: 'tube', title: 'Perisai buih!', sub: 'Langgar kuman dan gula-gula', time: 6 },
   unit: 'berus gigi', hit: 'Alamak!',
   tips: ['Gosok gigi 2 kali sehari', 'Berus 2 minit setiap kali', 'Guna ubat gigi berfluorida', 'Minum air kosong, kurangkan air manis', 'Bersihkan celah gigi dengan flos', 'Jangan lupa berus sebelum tidur', 'Periksa gigi di klinik secara berkala'],

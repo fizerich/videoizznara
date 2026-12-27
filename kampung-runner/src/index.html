@@ -13,20 +13,22 @@
 <div id="hud" hidden>
   <div id="lives" aria-label="Nyawa"></div>
   <div id="mid"><b id="score">0</b><div id="ban"><strong></strong><span></span></div></div>
-  <div id="stats"><b id="coins">0</b><span id="metres">0 m</span><button id="bPause" aria-label="Jeda">Jeda</button></div>
+  <div id="stats"><b id="coins">0</b><span id="metres">0 m</span><div id="hb"><button class="snd">Bunyi</button><button id="bPause">Jeda</button></div></div>
   <div id="bar"><i></i></div>
   <div id="rest" hidden><i></i><span></span></div>
   <div id="big"></div>
 </div>
-<div id="cam" hidden><canvas width="320" height="240"></canvas><b></b></div>
+<div id="cam" hidden><canvas width="320" height="240"></canvas><b></b><u><i></i></u></div>
 <div id="flash"></div>
 
 <main id="menu" class="scr">
   {{logo}}<h1>{{h1}}</h1>
   <p id="lead">{{lead}}</p>
   <div class="row"><label for="nama">Nama pemain<input id="nama" maxlength="12" autocomplete="off" placeholder="Adik"></label>
-  <fieldset><legend>Watak</legend>{{chars}}</fieldset></div>
+  <fieldset><legend>Watak</legend>{{chars}}</fieldset>
+  <fieldset id="mod"><legend>Mod</legend><label><input type="radio" name="m" id="m-finish" value="finish" checked><span>Sampai penamat</span></label><label><input type="radio" name="m" id="m-endless" value="endless"><span>Tanpa henti</span></label></fieldset></div>
   <div class="btns"><button id="bBody" class="go" disabled>Main guna badan</button><button id="bKeys" disabled>Main guna kekunci</button></div>
+  <button class="snd" id="mSnd">Bunyi</button>
   <p id="note">Memuatkan permainan…</p>
 </main>
 
@@ -37,7 +39,7 @@
 </section>
 
 <section id="over" class="scr" hidden>
-  <div class="card"><h2 id="oTitle"></h2><div id="oScore"></div><p id="oInfo"></p><div id="podium"></div>
+  <div class="card"><h2 id="oTitle"></h2><div id="stars" role="img"></div><div id="oScore"></div><p id="oInfo"></p><div id="podium"></div>
   <div class="btns"><button id="bAgain" class="go">Main lagi</button><button id="bMenu">Menu</button></div><p id="oHint"></p>{{end}}</div>
 </section>
 

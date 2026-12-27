@@ -55,6 +55,13 @@ test('lari setempat memberi rentak tanpa lompat atau tukar lorong palsu', () => 
   assert.ok(r.every((o) => o.lane === 0 && !o.slide));
   assert.ok(run(2, still).at(-1).cadence < 0.9);
 });
+test('laju ikut rentak kaki: pecut > lari > jalan > diam', () => {
+  const at = (hz) => { const { run } = rig({ noise: 0.03 }); run(2.5, still); return run(4, (t) => ({ knee: 0.3 * Math.sin(t * 2 * Math.PI * hz) })).at(-1); };
+  const [walk, jogg, sprint] = [0.6, 1.5, 2.1].map(at);
+  assert.ok(Math.abs(walk.cadence - 1.2) < 0.35, `jalan ${walk.cadence}`); assert.ok(Math.abs(jogg.cadence - 3) < 0.4, `lari ${jogg.cadence}`); assert.ok(Math.abs(sprint.cadence - 4.2) < 0.6, `pecut ${sprint.cadence}`);
+  assert.deepEqual([walk.label, jogg.label, sprint.label], ['Jalan', 'Lari', 'Pecut!']);
+  const { run } = rig(); run(2.5, still); run(3, jog); assert.ok(run(1.2, still).at(-1).effort < 0.3, 'berhenti dalam ~1 saat');
+});
 test('hanyutan perlahan ke arah kamera tidak dikira gerakan', () => {
   const { run } = rig(); run(2.5, still); let t0;
   const r = run(15, (t) => { t0 ??= t; return { ...jog(t), hip: 0.55 + 0.05 * ((t - t0) / 15) }; });

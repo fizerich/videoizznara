@@ -23,6 +23,8 @@ Setiap `dist/<permainan>.html` ialah satu fail lengkap (~12 MB, tidak perlu inte
 
 P = jeda, M = senyap.
 
+**Mod:** *Sampai penamat* (3 tahap, kira-kira 3 minit; 1–3 bintang ikut baki nyawa, +100 markah setiap bintang) atau *Tanpa henti* (makin laju sampai nyawa habis). Papan markah berasingan.
+
 ## Telefon (kamera selfie)
 
 Kamera hanya dibenarkan melalui HTTPS. `npm run build` turut menulis `../docs/lari-kampung/` dan `../docs/lari-gigi/` untuk GitHub Pages: Settings → Pages → Deploy from a branch → pilih branch, folder `/docs`.

@@ -28,7 +28,7 @@ export class Gestures {
     this.lowSince = null;
     this.sliding = false;
     this.kneeSide = 0;
-    this.steps = [];
+    this.steps = []; this.cad = 0;
     this.handsSince = null;
     this.lastSeen = null;
     this.lastT = null;
@@ -37,7 +37,7 @@ export class Gestures {
 
   /** lm: titik badan atau null, t: saat, aspect: lebar/tinggi video */
   feed(lm, t, aspect = 4 / 3) {
-    const out = { visible: false, calibrated: !!this.base, progress: 0, hint: '', lane: this.lane, jump: false, slide: false, cadence: 0, hands: 0, label: '' };
+    const out = { visible: false, calibrated: !!this.base, progress: 0, hint: '', lane: this.lane, jump: false, slide: false, cadence: 0, effort: 0, hands: 0, label: '' };
     const seen = lm && [11, 12, 23, 24].every((i) => (lm[i].visibility ?? 1) > 0.5);
     if (!seen) {
       if (this.lastSeen !== null && t - this.lastSeen > TUNE.lostAfter) { this.sliding = false; this.steps = []; this.f = null; }
@@ -101,8 +101,14 @@ export class Gestures {
     const kd = f.knee / T;
     const side = kd > TUNE.knee ? 1 : kd < -TUNE.knee ? -1 : 0;
     if (side && side !== this.kneeSide) { if (this.kneeSide) this.steps.push(t); this.kneeSide = side; }
-    this.steps = this.steps.filter((s) => t - s < 1.2);
-    out.cadence = this.steps.length / 1.2;
+    // Rentak sebenar daripada jarak masa antara langkah, bukan kiraan kasar, supaya
+    // laju permainan naik dan turun serta-merta mengikut badan.
+    if (this.airborne || this.sliding) this.steps = this.steps.map((s) => s + dt); // kekalkan laju semasa lompat/tunduk
+    this.steps = this.steps.filter((s) => t - s < 1.3).slice(-5);
+    const n = this.steps.length, since = n ? t - this.steps[n - 1] : 9;
+    const raw_ = n > 1 ? Math.min((n - 1) / (this.steps[n - 1] - this.steps[0]), 1.25 / since) : n ? 0.8 : 0;
+    this.cad += (raw_ - this.cad) * (1 - Math.exp(-dt / 0.18));
+    out.cadence = this.cad; out.effort = Math.min(1.4, this.cad / 3); // 3 langkah sesaat = larian biasa
 
     // Ikut hanyutan perlahan (pemain makin dekat/jauh), hanya semasa berdiri biasa
     if (!this.airborne && !this.sliding && Math.abs(rise) < 0.15 && Math.abs(riseSh) < 0.2) {
@@ -112,7 +118,7 @@ export class Gestures {
     }
 
     out.label = this.airborne ? 'Lompat' : this.sliding ? 'Tunduk'
-      : this.lane < 0 ? 'Kiri' : this.lane > 0 ? 'Kanan' : out.cadence > 1.6 ? 'Lari' : 'Jalan';
+      : this.lane < 0 ? 'Kiri' : this.lane > 0 ? 'Kanan' : out.cadence > 3.7 ? 'Pecut!' : out.cadence > 1.9 ? 'Lari' : out.cadence > 0.6 ? 'Jalan' : 'Diam';
     return out;
   }
 
