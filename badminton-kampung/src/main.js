@@ -133,7 +133,7 @@ if (!available) $('#bNet').remove(); if (PHONE) $('#bNKeys').textContent = 'Guna
 note(PHONE ? (lite ? 'Seret jari untuk gerak. Tekan Pukul apabila bulu tangkis sampai.' : 'Guna badan: sandarkan telefon setinggi pinggang, berdiri 2 hingga 3 meter di depannya. Video tidak keluar dari telefon ini.') : '← → gerak, Space pukul, ↑ lob, ↓ drop, P jeda, M senyap.' + (lite ? '' : ' Untuk guna badan, berdiri 2 hingga 3 meter dari kamera. Video tidak keluar dari komputer ini.'));
 
 // ---------- Badan ----------
-let aspect = 0, seen = false, revived = 0, revivedAt = 0, reviving = false, errs = 0, rate = [0, 0, 0], ready = false, lost = 0;
+let lastHand = 1, aspect = 0, seen = false, revived = 0, revivedAt = 0, reviving = false, errs = 0, rate = [0, 0, 0], ready = false, lost = 0;
 function bodyFail(t) { menu(); note(t); }
 async function revive() { // gambar kamera beku: buka semula tanpa mengganggu permainan
   if (reviving) return; reviving = true; if (performance.now() - revivedAt > 30000) revived = 0; revivedAt = performance.now(); const my = token;
@@ -148,7 +148,7 @@ function readBody(now) {
   const as = video.videoWidth / video.videoHeight; if (aspect && Math.abs(as - aspect) > 0.05) { gest.reset(); pause('Skrin berpusing. Berdiri diam sekejap.'); } aspect = as; G = gest.feed(lm, now / 1000, as);
   if (state === 'calib') { ready = true; text('#calMsg', G.hint || 'Sedia!'); $('#calBar i').style.width = G.progress * 100 + '%'; if (G.calibrated) start(); else if (G.hint) say(G.hint); return; }
   pose.drawPreview($('#cam canvas'), video, lm); $('#cam u i').style.width = Math.min(1, G.power) * 100 + '%'; text('#cam b', G.visible ? 'Nampak' : 'Tak nampak'); if (state === 'pause' && auto) text('#pMsg', G.hint || 'Sedia!');
-  if (state === 'run') { lost = G.visible ? 0 : lost + 1; if (lost > 12) { lost = 0; pause('Masuk balik ke depan kamera untuk sambung.'); return; } if (G.swing) swing(G.swing.kind, G.swing.aim); }
+  if (state === 'run') { lost = G.visible ? 0 : lost + 1; if (lost > 12) { lost = 0; pause('Masuk balik ke depan kamera untuk sambung.'); return; } if (G.swing) { if (G.swing.hand === lastHand) me.hand(lastHand); lastHand = G.swing.hand; swing(G.swing.kind, G.swing.aim); } }
   else if (state === 'pause' && auto && !(net?.on && !net.stop[0]) && G.visible && G.calibrated) { if (++back > 18) resume(); }
   else if (state === 'over' && !$('#over').hidden && performance.now() - overAt > 3500 && G.hands >= 1) again();
 }
@@ -163,18 +163,19 @@ function events() {
     if (e.type === 'hit') { r.contact(e.kind === 'smash' ? 'smash' : e.y > 1.3 ? 'over' : 'under'); court.burst(e.x, e.y, e.z, e.kind === 'smash' ? 14 : 5, e.kind === 'smash' ? 4 : 2, e.kind === 'smash' ? ['#ff8a2e', '#ffd23e', '#fff'] : ['#ffffff'], 9, 0.35); if (!live) continue; audio.play(e.kind === 'smash' ? 'smash' : 'tok'); if (m.rally > 2) text('#rally', `Rali ${m.rally}`); if (e.kind === 'smash') { if (!CALM) shake = 0.25; if (!e.who) banner('Smash!', '', 700, true); } }
     if (e.type === 'net') { court.shakeNet = 1; if (live) audio.play('net'); }
     if (e.type === 'point') {
-      court.burst(e.x, 0.1, e.z, 10, 2.4, ['#f2dcb8', '#fff3dc'], 9, 0.5); if (!live) continue; const w = e.who === 0; streak = w ? streak + 1 : 0; me.mood = w ? 'cheer' : 'sad'; foe.mood = w ? 'sad' : 'cheer'; board(); const el = $('#pl' + e.who); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      court.burst(e.x, 0.1, e.z, 10, 2.4, ['#f2dcb8', '#fff3dc'], 9, 0.5); if (!live) continue; const w = e.who === 0; streak = w ? streak + 1 : 0; me.mood = body ? null : w ? 'cheer' : 'sad'; foe.mood = w ? 'sad' : 'cheer'; board(); const el = $('#pl' + e.who); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
       audio.play('land'); setTimeout(() => audio.play(w ? 'point' : 'lost'), 160); if (w) court.joy = 1.4; if (e.kind === 'smash' && e.why === 'masuk') slow = 0.55; const [a, b] = m.score, lead = Math.max(a, b), gp = !e.over && lead >= m.target - 1 && a !== b;
       banner(w ? (e.rally > 11 ? 'Rali hebat!' : streak > 2 ? `${streak} mata berturut!` : 'Mata!') : WHY[e.why] || `Mata ${foeName()}`, w && WHY[e.why] ? `Pukulan ${foeName()} ${e.why === 'keluar' ? 'keluar' : 'kena jaring'}` : gp ? 'Mata penamat' : '', 1400, w); if (body) say(`${a} lawan ${b}`, true);
     }
   }
 }
 function step(dt) {
-  if (state === 'count') { const b = Math.ceil(count); count -= dt; const a = Math.ceil(count); if (a < b) { if (a > 0) { text('#big', a); audio.play('count'); } else { text('#big', 'Main!'); audio.play('go'); if (body) say('Main!', true); setTimeout(() => text('#big', ''), 700); state = 'run'; audio.music(true); audio.soft(true); m.pt = 0; } } }
+  if (state === 'count') { if (body && G) m.steer(m.p[0], { tx: Math.max(-W, Math.min(W, G.x)) }, dt); const b = Math.ceil(count); count -= dt; const a = Math.ceil(count); if (a < b) { if (a > 0) { text('#big', a); audio.play('count'); } else { text('#big', 'Main!'); audio.play('go'); if (body) say('Main!', true); setTimeout(() => text('#big', ''), 700); state = 'run'; audio.music(true); audio.soft(true); m.pt = 0; } } }
   if (state === 'run' || state === 'menu' || state === 'lobby') {
     m.step(dt, { mx: keyX, tx: body ? (G ? Math.max(-W, Math.min(W, G.x)) : null) : dragX }); events();
     if (state === 'run') { if (m.phase === 'serve' && m.server === 0) { hint += dt; if (hint > 0.6 && !$('#ban').classList.contains('on') || hint > 5) { hint = hint > 5 ? 1 : hint; banner('Servis!', body ? 'Hayun tangan' : PHONE || touched ? 'Tekan Pukul' : 'Tekan Space', 2500); if (body) say('Hayun untuk servis'); } } else if (m.rally && $('#ban strong').textContent === 'Servis!') $('#ban').classList.remove('on'); if (m.phase === 'over') finish(); }
   }
+  me.live = body && G?.visible && (state === 'run' || state === 'count') ? G.pose || me.live : null; if (!body) me.hand(1);
   const b = m.ball, hold = m.phase === 'serve'; m.p[0].hold = hold && m.server === 0; m.p[1].hold = hold && m.server === 1;
   for (const [r, q, s] of [[me, m.p[0], 1], [foe, m.p[1], -1]]) { const dx = (b.p.x - q.x) * s, dz = (q.z - b.p.z) * s; r.lookY = b.live ? Math.max(-0.7, Math.min(0.7, -Math.atan2(dx, Math.max(1, dz)))) : 0; r.lookUp = b.live ? Math.max(-0.1, Math.min(0.5, Math.atan2(b.p.y - 1.5, Math.max(1.5, dz)))) : 0; if (state === 'over' || state === 'count') q.vx = q.vz = 0; r.update(dt, q); }
   court.update(dt, m, me, foe); if (state === 'over') { m.p[0].hold = m.p[1].hold = false; m.p[0].z += (HOME - m.p[0].z) * Math.min(1, dt * 4); } shake = Math.max(0, shake - dt); view(dt);

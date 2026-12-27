@@ -17,7 +17,7 @@ async function make(out, { lite = false, test = false, net = !lite } = {}) {
   const html = rd('src/index.html', 'utf8').replace('<!--CSP-->', () => (lite ? '' : CSP)).replace('/*CSS*/', () => font(600) + font(800) + rd('src/style.css', 'utf8')).replace('<!--DATA-->', () => data).replace('/*JS*/', () => js);
   wr(out, html); console.log(out, (html.length / 1048576).toFixed(1) + ' MB');
 }
-if (process.argv.includes('--test')) await make('dist/test.html', { test: true, lite: true, net: true });
+if (process.argv.includes('--test')) await make('dist/test.html', { test: true, lite: process.env.CAM !== "1", net: true });
 else {
   if (!existsSync(MODEL)) { const r = await fetch(URL_); if (!r.ok) throw new Error('Gagal muat turun model: ' + r.status); wr(MODEL, Buffer.from(await r.arrayBuffer())); }
   await Promise.all([make(`dist/${ID}.html`), make(`dist/${ID}-lite.html`, { lite: true })]);
