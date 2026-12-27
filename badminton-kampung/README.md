@@ -18,6 +18,10 @@ npm test        # fizik, mata, tahap lawan dan pengesanan hayunan
 
 P = jeda, M = senyap. Gerak ke depan dan belakang adalah automatik. Pukul semasa bulu tangkis masih tinggi untuk smash. Mata: beza dua, had empat mata tambahan.
 
+## Dua peranti
+
+Menu → Dua peranti. Seorang buka bilik, seorang lagi imbas QR atau taip kod lima nombor. Setiap pemain memilih badan, sentuhan atau kekunci sendiri. `src/net.js` memakai WebRTC (PeerJS): pelayan awam `0.peerjs.com` memperkenalkan kedua-dua peranti (dan boleh menyampaikan data jika sambungan terus gagal). Hanya nama, watak, kedudukan dan pukulan dihantar, bukan video. Peranti yang menerima pukulan menentukan kena atau jatuh, jadi kelewatan rangkaian tidak merosakkan masa pukulan.
+
 ## Ubah suai
 
 - `src/game.js` → `LEVELS`: laju, silap dan kebijaksanaan setiap lawan; `W`, `L`, `NET`: saiz gelanggang; `G`, `K`: graviti dan seretan
@@ -27,4 +31,4 @@ P = jeda, M = senyap. Gerak ke depan dan belakang adalah automatik. Pukul semasa
 
 ## Kamera
 
-Kamera perlukan HTTPS (GitHub Pages dari folder `/docs`) atau buka fail terus dalam Chrome di komputer. Berdiri 2 hingga 3 meter. Pengesanan berjalan dalam peranti; CSP menyekat semua sambungan ke luar.
+Kamera perlukan HTTPS (GitHub Pages dari folder `/docs`) atau buka fail terus dalam Chrome di komputer. Berdiri 2 hingga 3 meter. Pengesanan berjalan dalam peranti; CSP menyekat semua sambungan ke luar kecuali pelayan bilik PeerJS.

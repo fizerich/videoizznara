@@ -66,7 +66,7 @@ export function toothKid() {
 }
 /** Kanak-kanak gaya filem animasi. Pulangkan {torso, head, arms, legs} dengan sendi yang sama seperti pemain lama. */
 export function kid(kind, shirtC) {
-  const girl = kind === 'melur', skin = '#e8a878', shirt = girl ? '#ff7aa8' : shirtC, dark = new THREE.Color(shirt).multiplyScalar(0.72).getStyle(), pants = girl ? '#5a63c9' : '#2f4f8f', white = '#fffaf2', G = () => new THREE.Group();
+  const girl = kind === 'melur', skin = '#e8a878', shirt = shirtC, dark = new THREE.Color(shirt).multiplyScalar(0.72).getStyle(), pants = girl ? '#5a63c9' : '#2f4f8f', white = '#fffaf2', G = () => new THREE.Group();
   const torso = G(); torso.position.y = 0.62;
   torso.add(mesh(M([blob([[-0.1, 0.12, 0, 0.17, 0.1, 0.12, 0, 0.17, shirt], [-0.12, 0.38, 0, 0.14, 0.12, 0.38, 0, 0.14, shirt], [0, 0.15, -0.03, 0.17, 0, 0.35, 0, 0.16, shirt], ...(girl ? [[-0.15, 0, 0, 0.17, 0.15, 0, 0, 0.17, shirt]] : [])], 0.034, 0.14), P(new THREE.TorusGeometry(0.115, 0.032, 8, 18), white, [0, 0.52, 0], [1.571, 0, 0], undefined, S)])));
   if (!girl) { const num = (x, h, w, y = 0.29) => P(new THREE.BoxGeometry(w, h, 0.03), white, [x, y, 0.19], undefined, undefined, { jit: 0 }); torso.add(new THREE.Mesh(M([num(-0.085, 0.2, 0.045), num(0.02, 0.2, 0.04), num(0.11, 0.2, 0.04), num(0.065, 0.04, 0.12, 0.37), num(0.065, 0.04, 0.12, 0.21)]), flat)); }

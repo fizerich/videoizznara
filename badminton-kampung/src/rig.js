@@ -10,7 +10,7 @@ export function racket(color) {
     P(new THREE.TorusGeometry(0.18, 0.02, 8, 28), color, [0, -0.63, 0], undefined, [0.92, 1.15, 1], S), ...tubeStr.map(([w, h, x, y]) => P(new THREE.BoxGeometry(w, h, 0.006), '#ffffff', [x, -0.63 + y, 0], undefined, undefined, F))]), '#5a2a30');
 }
 export const LOOKS = {
-  awang: ['awang', '#2f8bff', '#ffd23e'], melur: ['melur', '#ff7aa8', '#7b5cff'], bob: ['awang', '#ff7a2e', '#2bbf6a'], tokwan: ['awang', '#2e9b62', '#e23b3b'],
+  awang: ['awang', '#2f8bff', '#ffd23e'], melur: ['melur', '#ff7aa8', '#7b5cff'], awang2: ['awang', '#ff7a2e', '#2bbf6a'], melur2: ['melur', '#37b6a6', '#ff7a2e'], bob: ['awang', '#ff7a2e', '#2bbf6a'], tokwan: ['awang', '#2e9b62', '#e23b3b'],
 };
 export class Rig {
   constructor(s) { this.s = s; this.g = new THREE.Group(); this.body = new THREE.Group(); this.g.add(this.body); this.ph = 0; this.amp = 0; this.sw = null; this.hop = 0; this.mood = null; this.t = Math.random() * 9; this.sq = 0; this.f = 0; this.r = 0; this.cache = {}; }

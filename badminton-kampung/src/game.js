@@ -43,11 +43,14 @@ export function launch(p, to, kind, cap = 30) {
 }
 
 export class Match {
-  /** opt: {level, target, body, auto, rnd}. auto = pemain dikawal komputer (demo menu & ujian) */
+  /** opt.net = lawan ialah peranti lain: {rate, assist, server, send(mesej)}. Penerima pukulan sentiasa menentukan
+   *  sama ada bulu tangkis dipukul atau jatuh, jadi kelewatan rangkaian tidak mengganggu masa pukulan sendiri.
+   *  opt: {level, target, body, auto, rnd}. auto = pemain dikawal komputer (demo menu & ujian) */
   constructor(opt = {}) {
     this.opt = opt; this.lv = LEVELS[opt.level] || LEVELS.biasa; this.target = opt.target || 11; this.rnd = opt.rnd || Math.random;
     this.rate = this.lv.rate * (opt.body ? 0.85 : 1);
-    this.p = [this.side(1), this.side(-1)]; this.score = [0, 0]; this.server = 0; this.ev = []; this.rally = 0; this.best = 0; this.smashes = 0; this.over = false;
+    const n = this.net = opt.net || null; if (n) { this.lv = { ...LEVELS.biasa, assist: n.assist }; this.rate = n.rate; }
+    this.p = [this.side(1), this.side(-1)]; this.score = [0, 0]; this.server = n ? n.server : 0; this.ev = []; this.rally = 0; this.best = 0; this.smashes = 0; this.over = false;
     this.ball = { p: { x: 0, y: 1, z: 0 }, v: { x: 0, y: 0, z: 0 }, live: false, by: 0, t: 0 }; this.newRally();
   }
   side(s) { return { s, x: 0, z: s * HOME, vx: 0, vz: 0, sw: null, cool: 0, plan: null, wait: 0, tx: null }; }
@@ -66,11 +69,24 @@ export class Match {
     this.fire(this.server, { x: clamp(aim * 2 + (this.rnd() - 0.5) * 2, -2.3, 2.3), z: -q.s * (3.9 + this.rnd() * 1.1) }, 'serve');
   }
   fire(who, to, kind, cap) {
-    const b = this.ball; b.v = launch(b.p, to, kind, cap); b.live = true; b.by = who; b.t = 0; b.kind = kind; b.netted = false; this.rally++; this.best = Math.max(this.best, this.rally);
-    b.path = trace(b.p, b.v); b.end = b.path.at(-1); const o = this.p[1 - who]; o.plan = this.planFor(o); o.wait = who ? 0 : this.lv.react * (0.8 + this.rnd() * 0.4); this.p[who].plan = null;
-    if (who === 0 || this.opt.auto) this.decide(o, kind, Math.hypot(b.v.x, b.v.y, b.v.z));
+    this.put(who, launch(this.ball.p, to, kind, cap), kind);
+  }
+  put(who, v, kind) {
+    const b = this.ball; b.v = v; b.live = true; b.by = who; b.t = 0; b.kind = kind; b.netted = false; this.rally++; this.best = Math.max(this.best, this.rally);
+    b.path = trace(b.p, b.v); b.end = b.path.at(-1); b.wait = false; if (this.net && who === 0) this.net.send({ k: 'h', p: b.p, v: b.v, s: kind, n: this.rally }); const o = this.p[1 - who]; o.plan = this.planFor(o); o.wait = who ? 0 : this.lv.react * (0.8 + this.rnd() * 0.4); this.p[who].plan = null;
+    if (!this.net && (who === 0 || this.opt.auto)) this.decide(o, kind, Math.hypot(b.v.x, b.v.y, b.v.z));
     this.emit('hit', { who, kind, y: b.p.y, x: b.p.x, z: b.p.z, speed: Math.hypot(b.v.x, b.v.y, b.v.z) });
   }
+  // ---- Mesej daripada peranti lawan. Gelanggang dicerminkan: x dan z bertukar tanda ----
+  remoteHit(d) {
+    const f = (o, m) => o && ['x', 'y', 'z'].every((k) => Number.isFinite(o[k]) && Math.abs(o[k]) <= m); if (this.over || !f(d.p, 12) || !f(d.v, 90) || !(d.s in ANGLE)) return;
+    if (this.phase === 'point') this.newRally(); this.phase = 'rally'; this.ball.p = { x: -d.p.x, y: Math.max(0.1, d.p.y), z: -d.p.z }; this.rally = Math.max(0, (d.n | 0) - 1); this.put(1, { x: -d.v.x, y: d.v.y, z: -d.v.z }, d.s);
+  }
+  remotePoint(d) {
+    if (this.phase === 'point' || !Array.isArray(d.a) || !d.a.every((n) => Number.isInteger(n) && n >= 0 && n < 99)) return; const b = this.ball; b.live = false; b.wait = false; b.p = { x: -clamp(+d.x || 0, -12, 12), y: 0.06, z: -clamp(+d.z || 0, -12, 12) };
+    this.settle(d.w === 0 ? 1 : 0, ['jaring', 'keluar'].includes(d.y) ? d.y : 'masuk', [d.a[1], d.a[0]]);
+  }
+  remoteMove(d) { if (Number.isFinite(d.x) && Number.isFinite(d.z)) this.far = { x: clamp(-d.x, -W - 1, W + 1), z: clamp(-d.z, -L - 1.5, -0.8) }; }
   // Titik paling awal di mana pemain sempat sampai dan bulu tangkis pada tinggi yang selesa
   planFor(q) {
     const s = q.s, b = this.ball, who = s > 0 ? 0 : 1, sp = who && !this.opt.auto ? this.lv.speed : 4.4, lag = who ? this.lv.react : 0.12; let best = null;
@@ -94,16 +110,17 @@ export class Match {
     for (const q of this.p) { q.cool = Math.max(0, q.cool - dt); q.px = q.x; q.pz = q.z; }
     if (this.phase === 'serve') {
       const q = this.p[this.server], o = this.p[1 - this.server];
-      this.go(q, 0, q.s * 4.2, 4, dt); this.go(o, 0, o.s * HOME, 4, dt); if (this.server === 1 || this.opt.auto) { if (this.pt > 1.3) this.serve(); }
+      if (this.net) { this.steer(me, input, dt); this.drift(foe, dt); } else { this.go(q, 0, q.s * 4.2, 4, dt); this.go(o, 0, o.s * HOME, 4, dt); } if (!this.net && (this.server === 1 || this.opt.auto)) { if (this.pt > 1.3) this.serve(); }
       b.p = { x: q.x + q.s * -0.42, y: 0.98, z: q.z - q.s * 0.5 };
     } else {
       if (this.opt.auto) this.think(me, 0, dt); else this.steer(me, input, dt);
-      this.think(foe, 1, dt);
+      if (this.net) this.drift(foe, dt); else this.think(foe, 1, dt);
       if (b.live) this.advance(dt * this.rate);
       if (this.phase === 'point' && this.pt > 1.7) { if (this.over) this.phase = 'over'; else this.newRally(); }
     }
     for (const q of this.p) { q.vx = (q.x - q.px) / dt; q.vz = (q.z - q.pz) / dt; }
   }
+  drift(q, dt) { const f = this.far; if (f) { const k = 1 - Math.exp(-dt * 14); q.x += (f.x - q.x) * k; q.z += (f.z - q.z) * k; } }
   go(q, x, z, sp, dt) { const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < 0.02) return; const k = Math.min(1, sp * dt / d, dt * 9); q.x += dx * k; q.z += dz * k; }
   steer(q, { mx = 0, tx = null }, dt) {
     const LIM = W + 0.35, pl = this.ball.live && this.ball.by === 1 ? q.plan : null;
@@ -150,9 +167,13 @@ export class Match {
     }
   }
   land() {
+    if (this.net && this.ball.by === 0) { this.ball.wait = true; return; } // lawan yang menentukan
     const b = this.ball, inn = Math.abs(b.p.x) <= W + 0.08 && Math.abs(b.p.z) <= L + 0.08, far = Math.sign(b.p.z) !== this.p[b.by].s;
     const win = !b.netted && inn && far ? b.by : 1 - b.by, why = b.netted ? 'jaring' : !inn ? 'keluar' : 'masuk';
-    this.score[win]++; this.server = win; this.phase = 'point'; this.pt = 0; const [a, c] = this.score, T = this.target, top = Math.max(a, c);
+    const sc = [...this.score]; sc[win]++; if (this.net) this.net.send({ k: 't', w: win, y: why, a: sc, x: b.p.x, z: b.p.z }); this.settle(win, why, sc);
+  }
+  settle(win, why, sc) {
+    const b = this.ball; this.score = sc; this.server = win; this.phase = 'point'; this.pt = 0; const [a, c] = this.score, T = this.target, top = Math.max(a, c);
     this.over = (top >= T && Math.abs(a - c) >= 2) || top >= T + 4; // beza dua mata, had empat mata tambahan
     this.emit('point', { who: win, why, x: b.p.x, z: b.p.z, by: b.by, kind: b.kind, rally: this.rally, over: this.over });
   }

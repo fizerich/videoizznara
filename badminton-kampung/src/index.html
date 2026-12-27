@@ -30,10 +30,18 @@
     <fieldset><legend>Main sampai</legend><label><input type="radio" name="t" id="t-5" value="5"><span>5</span></label><label><input type="radio" name="t" id="t-11" value="11" checked><span>11</span></label><label><input type="radio" name="t" id="t-21" value="21"><span>21</span></label></fieldset>
   </div>
   <p id="foe"></p>
-  <div class="btns"><button id="bBody" class="go" disabled>Main guna badan</button><button id="bKeys" disabled>Main guna kekunci</button></div>
+  <div class="btns"><button id="bBody" class="go" disabled>Main guna badan</button><button id="bKeys" disabled>Main guna kekunci</button><button id="bNet">Dua peranti</button></div>
   <button class="snd" id="mSnd">Bunyi</button>
   <p id="note">Memuatkan permainan…</p>
 </main>
+
+<section id="lobby" class="scr" hidden>
+  <div class="card"><h2 id="lTitle">Dua peranti</h2><p id="lMsg" role="status"></p>
+  <div id="lPick"><button id="bRoom" class="go">Buka bilik</button><form id="lForm"><label for="kod">Ada kod daripada lawan?</label><div><input id="kod" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="12345"><button id="bJoin">Masuk</button></div></form></div>
+  <div id="lRoom" hidden><div id="qr"></div><b id="lCode"></b><button id="bShare">Hantar pautan</button></div>
+  <div id="lGo" class="btns" hidden><button id="bNBody" class="go">Guna badan</button><button id="bNKeys">Guna kekunci</button></div>
+  <button id="bLeave">Keluar</button></div>
+</section>
 
 <section id="calib" class="scr" hidden>
   <div class="card"><canvas width="640" height="480"></canvas><div id="calMsg" role="status">Menyediakan kamera…</div><div id="calBar"><i></i></div><small id="calDiag"></small>
