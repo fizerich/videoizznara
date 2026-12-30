@@ -76,8 +76,8 @@ for k in range(2): t = T(.06); put(sfx, np.sin(2*np.pi*(900*t+5000*t*t))*np.sin(
 # --- SUARA ---
 def load(n): x, sr = sf.read(f'{A}/vo-{n}.wav'); assert sr == SR; return filt(x, 80, 'high')/np.sqrt(np.mean(x**2))*.115
 ir = noise(.7)*np.exp(-np.linspace(0, 8, int(.7*SR))); ir /= np.sqrt((ir**2).sum())
-put(vo, load('n1'), .2); put(vo, load('n2'), 6.9)
-j = filt(load('jara'), 3400, 'low'); j = np.pad(j, (0, SR//2)); put(vo, j*1.1+.28*fftconvolve(j, ir)[:len(j)], 3.95, 1, -.35)
+put(vo, load('n1'), .15); put(vo, load('n2'), 6.5)
+j = filt(load('jara'), 3400, 'low'); j = np.pad(j, (0, SR//2)); put(vo, j*1.1+.28*fftconvolve(j, ir)[:len(j)], 4.05, 1, -.35)
 put(vo, load('raka'), 12.55, 1.15)
 
 env = np.abs(vo).max(1); k = int(.15*SR); env = np.convolve(env, np.ones(k)/k, 'same')

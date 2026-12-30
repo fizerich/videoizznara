@@ -27,15 +27,14 @@ const show = (t: number, a: number, b: number) =>
     op: interpolate(t, [a, a + 0.08, b - 0.15, b], [0, 1, 1, 0], clamp),
   };
 
-const Narration: React.FC<{t: number; a: number; b: number; text: string}> = ({t, a, b, text}) => {
+const Narration: React.FC<{t: number; a: number; b: number; text: string; at: number[]}> = ({t, a, b, text, at}) => {
   const s = show(t, a, b);
   if (!s) return null;
   const words = text.split(' ');
-  const n = interpolate(t, [a, b - 0.6], [0, words.length], clamp);
   return (
     <div style={{position: 'absolute', bottom: 64, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: s.op}}>
       <div style={{maxWidth: 1240, background: '#fff3d6', border: `6px solid ${INK}`, boxShadow: `10px 10px 0 ${INK}`, padding: '20px 40px', fontFamily: 'Inter', fontWeight: 700, fontSize: 44, lineHeight: 1.3, color: INK, textAlign: 'center'}}>
-        {words.map((w, i) => <span key={i} style={{opacity: i < n ? 1 : 0.22}}>{w} </span>)}
+        {words.map((w, i) => <span key={i} style={{opacity: t >= at[i] ? 1 : 0.22}}>{w} </span>)}
       </div>
     </div>
   );
@@ -122,9 +121,9 @@ export const RakaMomo: React.FC = () => {
       ) : null}
       <AbsoluteFill style={{boxShadow: 'inset 0 0 220px rgba(20,8,0,.45)'}} />
 
-      <Narration t={t} a={0.2} b={3.95} text="Pagi itu sepatutnya menjadi hari paling penting dalam hidup Raka." />
-      <Bubble t={t} a={3.95} b={5.85} x={400} y={290} w={600} h={300} tail={[330, 190]} spiky lines={['RAKA!', 'KAU DAH LAMBAT!']} />
-      <Narration t={t} a={6.8} b={11.7} text="Tetapi dia tidak menyangka, seekor pencuri kecil bakal mengubah segalanya." />
+      <Narration t={t} a={0.1} b={4.1} text="Pagi itu sepatutnya menjadi hari paling penting dalam hidup Raka." at={[0.19, 0.43, 0.79, 1.43, 1.67, 1.99, 2.27, 2.97, 3.17, 3.47]} />
+      <Bubble t={t} a={4.05} b={5.95} x={400} y={290} w={600} h={300} tail={[330, 190]} spiky lines={['RAKA!', 'KAU DAH LAMBAT!']} />
+      <Narration t={t} a={6.4} b={12.05} text="Tetapi dia tidak menyangka, seekor pencuri kecil bakal mengubah segalanya." at={[6.55, 6.99, 7.41, 7.57, 8.83, 9.29, 9.67, 10.15, 10.73, 11.31]} />
       <Sfx t={t} a={6.45} x={1560} y={300} rot={8}>NYAM</Sfx>
       <Sfx t={t} a={7.5} x={330} y={240}>NYAM</Sfx>
       <Sfx t={t} a={9.2} x={1600} y={260} rot={10}>NYAM NYAM</Sfx>
