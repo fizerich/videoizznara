@@ -6,6 +6,8 @@ import {TOTAL2} from './v2/kit';
 import {RootCanalAd} from './v3/RootCanalAd';
 import {TOTAL3} from './v3/timeline';
 import {ReviewsVideo, REVIEW_FRAMES} from './reviews/ReviewsVideo';
+import {RakaMomo} from './arunika/RakaMomo';
+import {DUR_A, FPS_A} from './arunika/timeline';
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -47,6 +49,14 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={REVIEW_FRAMES}
       fps={FPS}
       width={1080}
+      height={1080}
+    />
+    <Composition
+      id="RakaMomo"
+      component={RakaMomo}
+      durationInFrames={DUR_A * FPS_A}
+      fps={FPS_A}
+      width={1920}
       height={1080}
     />
   </>

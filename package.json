@@ -11,6 +11,8 @@
     "render:v3": "remotion render IzznaraRootCanal out/izznara-rawatan-akar-9x16.mp4",
     "render:story": "remotion render ReviewStory out/review-story-9x16.mp4",
     "render:square": "remotion render ReviewSquare out/review-square-1x1.mp4",
+    "render:raka": "remotion render RakaMomo out/raka-momo-16x9.mp4",
+    "audio:raka": "python3 audio/generate_arunika.py",
     "audio": "python3 audio/generate.py",
     "audio:reviews": "python3 audio/generate_reviews.py",
     "audio:v3": "python3 audio/generate_v3.py"
@@ -27,6 +29,7 @@
   },
   "homepage": "https://github.com/fizerich/videoizznara#readme",
   "dependencies": {
+    "@fontsource/bangers": "^6.0.1",
     "@fontsource/caveat": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/oswald": "^5.3.0",
